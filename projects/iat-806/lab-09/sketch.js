@@ -19,29 +19,48 @@ let moodColor = "white";
 let currentEmotion = "";
 let specificEmotion = "";
 
+let moods = [];
+
 // P5 SKETCH ------------------------------------
 
 function setup() {
-  createCanvas(600, 300);
+  let canvas = createCanvas(600, 450);
+  canvas.parent("sketch-holder");
 }
 
 function draw() {
   background(30);
 
-  // Draw the emotion circle.
+  // CURRENT EMOTION ----------------------------
+
   noStroke();
   fill(moodColor);
-  circle(width / 2, height / 2, 150);
+  circle(width / 2, 100, 130);
 
-  // Display the specific emotion.
   fill("white");
   textAlign(CENTER);
   textSize(22);
-  text(specificEmotion, width / 2, 250);
+  text(specificEmotion, width / 2, 190);
 
-  // Display the core emotion.
   textSize(14);
-  text(currentEmotion, width / 2, 275);
+  text(currentEmotion, width / 2, 215);
+
+  // MOOD HISTORY -------------------------------
+
+  textSize(18);
+  text("My saved emotions", width / 2, 260);
+
+  for (let i = 0; i < moods.length; i++) {
+    let x = 50 + (i % 6) * 100;
+    let y = 310 + floor(i / 6) * 90;
+
+    fill(moods[i].color);
+    circle(x, y, 45);
+
+    fill("white");
+    textSize(12);
+    text(moods[i].emotion, x, y + 35);
+  }
 }
 
 // AI INTERACTION -------------------------------
@@ -127,5 +146,32 @@ document.querySelector("#send").addEventListener("click", async () => {
     }
   } catch (error) {
     output.textContent = "Something went wrong: " + error.message;
+  }
+});
+
+// SAVE MOOD ------------------------------------
+
+document.querySelector("#saveMood").addEventListener("click", () => {
+  // Only save if an emotion has been identified.
+  if (currentEmotion !== "") {
+    let mood = {
+      core: currentEmotion,
+      emotion: specificEmotion,
+      color: moodColor,
+      date: new Date().toISOString(),
+    };
+
+    // Add the mood to the array.
+    moods.push(mood);
+
+    document.querySelector("#output").textContent =
+      "Emotion saved: " + specificEmotion;
+
+    // Reset the current emotion.
+    currentEmotion = "";
+    specificEmotion = "";
+    moodColor = "white";
+
+    document.querySelector("#feeling").value = "";
   }
 });
