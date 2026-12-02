@@ -3,18 +3,54 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Lab 09</title>
+    <title>A Day in Colour</title>
     <link rel="stylesheet" href="style.css" />
   </head>
-  <body>
-    <h1>Lab 09</h1>
 
-    <!-- Replace this page with your own app. -->
-    <p>Three small examples. Open one, then read its <code>.js</code> file.</p>
-    <ul>
-      <li><a href="story.html">Story</a>: two text boxes go into the prompt.</li>
-      <li><a href="color.html">Color</a>: the answer changes a p5 sketch.</li>
-      <li><a href="adventure.html">Adventure</a>: the model remembers the story.</li>
-    </ul>
+  <body>
+    <p><a href="../index.html">← Back to labs</a></p>
+
+    <h1>Mood Tracker</h1>
+
+    <p>
+      An interactive emotion diary that helps you identify your emotions and
+      explore how you feel over time.
+    </p>
+
+    <img src="images/emotion-wheel.png" width="350" alt="Emotion wheel" />
+
+    <p>Emotion Wheel — The Junto Institute</p>
+
+    <!-- OpenRouter API key -->
+    <input
+      id="key"
+      type="password"
+      placeholder="OpenRouter API key (sk-or-...)"
+    />
+
+    <h2>How are you feeling right now?</h2>
+
+    <p>
+      Your description is sent to an external AI provider. Avoid entering
+      sensitive personal information.
+    </p>
+
+    <textarea
+      id="feeling"
+      placeholder="Describe how you are feeling..."
+    ></textarea>
+
+    <button id="send">Identify my emotion</button>
+
+    <pre id="output"></pre>
+
+    <script src="https://cdn.jsdelivr.net/npm/p5@2.3.3/lib/p5.min.js"></script>
+
+    <!-- Where the model runs. Keep ONE of these three lines. -->
+    <script src="openrouter.js"></script>
+    <!-- <script src="ollama.js"></script> -->
+    <!-- <script type="module" src="webllm.js"></script> -->
+
+    <script src="sketch.js"></script>
   </body>
 </html>
