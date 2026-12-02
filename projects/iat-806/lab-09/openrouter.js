@@ -6,9 +6,15 @@
 const API_URL = "https://openrouter.ai/api/v1/chat/completions";
 const MODEL = "nvidia/nemotron-3.5-super-vl:free";
 
+// Retrieve the API key from the browser session.
+document.querySelector("#key").value = sessionStorage.getItem("apiKey") || "";
+
 async function chat(prompt) {
   // Paste your key in the box on the page. Never type it into your code: your site is on GitHub.
   const key = document.querySelector("#key").value.trim();
+
+  // Remember the API key during this session.
+  sessionStorage.setItem("apiKey", key);
 
   const response = await fetch(API_URL, {
     method: "POST",

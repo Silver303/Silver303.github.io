@@ -19,16 +19,50 @@ let moodColor = "white";
 let currentEmotion = "";
 let specificEmotion = "";
 
-let moods = [];
+let moods = JSON.parse(localStorage.getItem("moods")) || [];
 
+let view = "day";
 // P5 SKETCH ------------------------------------
+// FILTER MOODS ---------------------------------
+
+function getVisibleMoods() {
+  let visibleMoods = [];
+
+  let startDate = new Date();
+  startDate.setHours(0, 0, 0, 0);
+
+  // Include the previous six days if week is selected.
+  if (view === "week") {
+    startDate.setDate(startDate.getDate() - 6);
+  }
+
+  // Find moods within the selected time period.
+  for (let i = 0; i < moods.length; i++) {
+    let moodDate = new Date(moods[i].date);
+
+    if (moodDate >= startDate && moodDate <= new Date()) {
+      visibleMoods.push(moods[i]);
+    }
+  }
+
+  return visibleMoods;
+}
 
 function setup() {
   let canvas = createCanvas(600, 450);
-  canvas.parent("sketch-holder");
 }
 
 function draw() {
+  let visibleMoods = getVisibleMoods();
+
+  // Make room for saved emotions.
+  let rows = ceil(visibleMoods.length / 6);
+  let neededHeight = max(450, 300 + rows * 110);
+
+  if (height !== neededHeight) {
+    resizeCanvas(600, neededHeight, true);
+  }
+
   background(30);
 
   // CURRENT EMOTION ----------------------------
@@ -48,18 +82,36 @@ function draw() {
   // MOOD HISTORY -------------------------------
 
   textSize(18);
-  text("My saved emotions", width / 2, 260);
+  if (view === "day") {
+    text("Today's emotions", width / 2, 260);
+  } else {
+    text("Emotions from the last 7 days", width / 2, 260);
+  }
 
-  for (let i = 0; i < moods.length; i++) {
+  for (let i = 0; i < visibleMoods.length; i++) {
     let x = 50 + (i % 6) * 100;
-    let y = 310 + floor(i / 6) * 90;
+    let y = 310 + floor(i / 6) * 110;
 
-    fill(moods[i].color);
+    fill(visibleMoods[i].color);
     circle(x, y, 45);
 
     fill("white");
     textSize(12);
-    text(moods[i].emotion, x, y + 35);
+    text(visibleMoods[i].emotion, x, y + 35);
+
+    let date = new Date(visibleMoods[i].date);
+
+    textSize(10);
+    text(date.toLocaleDateString(), x, y + 50);
+
+    text(
+      date.toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
+      x,
+      y + 65,
+    );
   }
 }
 
@@ -163,6 +215,7 @@ document.querySelector("#saveMood").addEventListener("click", () => {
 
     // Add the mood to the array.
     moods.push(mood);
+    localStorage.setItem("moods", JSON.stringify(moods));
 
     document.querySelector("#output").textContent =
       "Emotion saved: " + specificEmotion;
@@ -173,5 +226,24 @@ document.querySelector("#saveMood").addEventListener("click", () => {
     moodColor = "white";
 
     document.querySelector("#feeling").value = "";
+  }
+});
+
+// CHANGE VIEW ----------------------------------
+
+document.querySelector("#day").addEventListener("click", () => {
+  view = "day";
+});
+
+document.querySelector("#week").addEventListener("click", () => {
+  view = "week";
+});
+
+// CLEAR HISTORY --------------------------------
+
+document.querySelector("#clearHistory").addEventListener("click", () => {
+  if (confirm("Delete all saved emotions?")) {
+    moods = [];
+    localStorage.removeItem("moods");
   }
 });

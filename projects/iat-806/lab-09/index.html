@@ -17,7 +17,7 @@
       explore how you feel over time.
     </p>
 
-    <img src="images/emotion-wheel.png" width="350" alt="Emotion wheel" />
+    <img src="images/emotion-wheel.jpg" width="350" alt="Emotion wheel" />
 
     <p>Emotion Wheel — The Junto Institute</p>
 
@@ -43,12 +43,19 @@
     <button id="send">Identify my emotion</button>
 
     <pre id="output"></pre>
+    <button id="saveMood">Save emotion</button>
+
+    <h2>My emotional journey</h2>
+    <button id="day">Today</button>
+    <button id="week">Last 7 days</button>
+    <button id="clearHistory">Clear history</button>
 
     <script src="https://cdn.jsdelivr.net/npm/p5@2.3.3/lib/p5.min.js"></script>
 
     <!-- Where the model runs. Keep ONE of these three lines. -->
-    <script src="openrouter.js"></script>
-    <!-- <script src="ollama.js"></script> -->
+
+    <!-- <script src="openrouter.js"></script> -->
+    <script src="ollama.js"></script>
     <!-- <script type="module" src="webllm.js"></script> -->
 
     <script src="sketch.js"></script>
