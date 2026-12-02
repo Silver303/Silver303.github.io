@@ -167,6 +167,7 @@ document.querySelector("#send").addEventListener("click", async () => {
   try {
     let answer = await chat(prompt);
     answer = answer.trim().toLowerCase();
+    console.log("AI response:", answer);
     // Separate the two emotions into an array.
     let parts = answer.split(",");
 
@@ -194,7 +195,7 @@ document.querySelector("#send").addEventListener("click", async () => {
         "\nCore emotion: " +
         currentEmotion;
     } else {
-      output.textContent = "Please try again.";
+      output.textContent = "Invalid emotion: " + answer;
     }
   } catch (error) {
     output.textContent = "Something went wrong: " + error.message;
