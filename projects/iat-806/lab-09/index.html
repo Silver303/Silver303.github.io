@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>A Day in Colour</title>
+    <title>Mood Tracker</title>
     <link rel="stylesheet" href="style.css" />
   </head>
 
@@ -13,15 +13,18 @@
     <h1>Mood Tracker</h1>
 
     <p>
-      Mood Tracker is an interactive emotion diary inspired by the Junto
-      Institute's Emotion Wheel. It uses AI to help users identify core and
-      specific emotions and visualize their emotional experiences throughout the
-      day or over the past seven days.
+      An interactive emotion diary that helps you identify your emotions and
+      explore how you feel over time.
     </p>
 
     <img src="images/emotion-wheel.jpg" width="350" alt="Emotion wheel" />
 
     <p>Emotion Wheel — The Junto Institute</p>
+
+    <p>
+      To use this application, enter your own OpenRouter API key from
+      <a href="https://openrouter.ai/settings/keys">OpenRouter</a>.
+    </p>
 
     <!-- OpenRouter API key -->
     <input
@@ -51,6 +54,87 @@
     <button id="day">Today</button>
     <button id="week">Last 7 days</button>
     <button id="clearHistory">Clear history</button>
+
+    <main></main>
+
+    <!-- PROJECT DOCUMENTATION -->
+
+    <hr />
+
+    <h2>About this project</h2>
+
+    <p>
+      Mood Tracker is an interactive emotion diary inspired by the Emotion
+      Wheel. It uses AI to help users identify core and specific emotions and
+      visualize their emotional experiences throughout the day or over the past
+      seven days.
+    </p>
+
+    <h3>Models used</h3>
+
+    <p>OpenRouter: nvidia/nemotron-3.5-super-vl:free (final version)</p>
+
+    <p>Ollama: gemma3:1b (tested locally)</p>
+
+    <h3>Prompt</h3>
+
+    <pre>
+You help people identify their emotions using an emotion wheel.
+
+These are the six core emotions and some of their related feelings:
+
+Anger: rage, frustrated, annoyed, irritable, jealous, resentful, disgust.
+
+Sadness: suffering, disappointed, shameful, neglected,
+lonely, despair, grief, powerless, guilty.
+
+Surprise: stunned, confused, amazed, overcome, moved,
+astonished, awe-struck, touched.
+
+Joy: content, happy, cheerful, proud, optimistic,
+enthusiastic, excited, hopeful, delighted.
+
+Love: affectionate, longing, desire, tenderness,
+peaceful, compassionate, caring, romantic.
+
+Fear: scared, terror, insecure, nervous, horror,
+anxious, worried, inadequate, helpless.
+
+The user describes their feelings as:
+${feeling}
+
+Choose one core emotion and one related feeling from its list.
+
+Reply with only two emotions separated by a comma.
+
+Example: fear, anxious
+
+Do not provide advice or a diagnosis.
+    </pre>
+
+    <h3>Reflection</h3>
+
+    <p>
+      I conceptualized the mood tracker and its interactions, while relying
+      heavily on ChatGPT to generate, explain, and troubleshoot the code, using
+      the Color example from class as a starting point. I initially got the
+      application working with Ollama and liked that it could run locally
+      without an API key, but I encountered several unexpected issues, including
+      inconsistent model responses, connection errors, and CORS restrictions
+      when trying to run it through GitHub Pages. After considerable
+      back-and-forth troubleshooting, I decided to return to OpenRouter, which
+      allowed me to get the published application working successfully.
+    </p>
+
+    <p>
+      <a
+        href="https://github.com/Silver303/Silver303.github.io/tree/main/projects/iat-806/lab-09"
+      >
+        View the code on GitHub
+      </a>
+    </p>
+
+    <!-- SCRIPTS -->
 
     <script src="https://cdn.jsdelivr.net/npm/p5@2.3.3/lib/p5.min.js"></script>
 
