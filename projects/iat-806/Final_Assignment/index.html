@@ -3,22 +3,34 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <script src="https://cdn.jsdelivr.net/npm/p5@2.3.3/lib/p5.min.js"></script>
+
     <title>Final Project</title>
+
+    <!-- Load p5.js only once -->
+    <script src="https://cdn.jsdelivr.net/npm/p5@2.3.3/lib/p5.min.js"></script>
+
+    <!-- Load our classes -->
+    <script src="Audio/AudioAnalyzer.js"></script>
+    <script src="Visual/trail.js"></script>
+
+    <!-- Load the main sketch -->
+    <script src="sketch.js" defer></script>
   </head>
+
   <body>
     <h3>Final Project</h3>
 
-    <p>Final project</p>
+    <p>An audio-reactive visual system combining music and movement.</p>
 
     <p>
       <a
         href="https://github.com/Silver303/Silver303.github.io/tree/main/projects/iat-806/Final_Assignment"
-        >View the code on GitHub</a
       >
+        View the code on GitHub
+      </a>
     </p>
 
+    <!-- The p5.js canvas will appear here -->
     <div id="sketch-holder"></div>
-    <script src="sketch.js"></script>
   </body>
 </html>
