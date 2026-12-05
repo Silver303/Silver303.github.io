@@ -13,6 +13,7 @@ class AudioAnalyzer {
     this.data = new Uint8Array(this.analyser.frequencyBinCount);
 
     this.bass = 0;
+    this.mid = 0;
     this.treble = 0;
   }
 
