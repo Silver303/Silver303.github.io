@@ -91,28 +91,22 @@ function draw() {
   circle(mouseX, mouseY, 20);
 }
 
-// PLAY / PAUSE ------------------------------------
-
+// PLAY / PAUSE
 async function toggleMusic() {
   if (song.elt.paused) {
     await analyzer.start();
-    song.play();
+    await song.elt.play();
   } else {
     song.pause();
   }
+}
 
-  function seekMusic() {
-    // Check that the audio duration is available.
-    if (!song.elt.duration) {
-      return;
-    }
-
-    // Convert the slider position into seconds.
-    let position = progressSlider.value() / 1000;
-
-    let newTime = position * song.elt.duration;
-
-    // Move playback to that point in the song.
-    song.elt.currentTime = newTime;
+// SEEK THROUGH TRACK
+function seekMusic() {
+  const duration = song.elt.duration;
+  if (!Number.isFinite(duration) || duration <= 0) {
+    return;
   }
+
+  song.elt.currentTime = (progressSlider.value() / 1000) * duration;
 }
