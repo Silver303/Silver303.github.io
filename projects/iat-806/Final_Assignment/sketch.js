@@ -4,6 +4,7 @@ let song;
 let analyzer;
 let trails = [];
 let playButton;
+let progressSlider;
 
 // SETUP -------------------------------------------
 
@@ -23,6 +24,16 @@ function setup() {
   playButton = createButton("Play / Pause");
   playButton.parent("sketch-holder");
   playButton.mousePressed(toggleMusic);
+
+  // Create a slider to move through the song.
+  progressSlider = createSlider(0, 1000, 0, 1);
+  progressSlider.parent("sketch-holder");
+
+  // Set the slider's width.
+  progressSlider.style("width", "350px");
+
+  // Jump to a different part of the song when released.
+  progressSlider.elt.addEventListener("change", seekMusic);
 }
 
 // DRAW --------------------------------------------
@@ -32,6 +43,13 @@ function draw() {
 
   // Analyze the music continuously.
   analyzer.update();
+
+  // Update the slider as the song plays.
+  if (song.elt.duration && !progressSlider.elt.matches(":active")) {
+    let progress = (song.elt.currentTime / song.elt.duration) * 1000;
+
+    progressSlider.value(progress);
+  }
 
   // Check if the mouse is inside the canvas.
   let mouseInsideCanvas =
@@ -81,5 +99,20 @@ async function toggleMusic() {
     song.play();
   } else {
     song.pause();
+  }
+
+  function seekMusic() {
+    // Check that the audio duration is available.
+    if (!song.elt.duration) {
+      return;
+    }
+
+    // Convert the slider position into seconds.
+    let position = progressSlider.value() / 1000;
+
+    let newTime = position * song.elt.duration;
+
+    // Move playback to that point in the song.
+    song.elt.currentTime = newTime;
   }
 }

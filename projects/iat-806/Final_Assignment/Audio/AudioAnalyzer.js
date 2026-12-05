@@ -22,9 +22,16 @@ class AudioAnalyzer {
   }
 
   update() {
+    // Read the latest frequency data.
     this.analyser.getByteFrequencyData(this.data);
 
+    // Low frequencies: red
     this.bass = this.getEnergy(20, 250);
+
+    // Mid frequencies: green
+    this.mid = this.getEnergy(250, 4000);
+
+    // High frequencies: blue
     this.treble = this.getEnergy(4000, 12000);
   }
 
