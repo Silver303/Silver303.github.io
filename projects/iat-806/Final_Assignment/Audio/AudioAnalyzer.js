@@ -15,6 +15,11 @@ class AudioAnalyzer {
     this.bass = 0;
     this.mid = 0;
     this.treble = 0;
+
+    // For treble hit detection.
+    this.previousTreble = null;
+    this.lastTrebleHitAt = -Infinity;
+    this.trebleHit = false;
   }
 
   async start() {
@@ -33,6 +38,18 @@ class AudioAnalyzer {
 
     // High frequencies: blue
     this.treble = this.getEnergy(4000, 12000);
+    const now = performance.now();
+
+    this.trebleHit =
+      this.previousTreble !== null &&
+      this.treble - this.previousTreble >= 12 &&
+      now - this.lastTrebleHitAt >= 70;
+
+    if (this.trebleHit) {
+      this.lastTrebleHitAt = now;
+    }
+
+    this.previousTreble = this.treble;
   }
 
   getEnergy(minFrequency, maxFrequency) {

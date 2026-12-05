@@ -1,97 +1,172 @@
-// VARIABLES ---------------------------------------
+const trailStyles = {
+  bass: {
+    minimum: 35,
+    rise: 5,
+    gapMs: 105,
+    diameter: 38,
+    rgb: [255, 79, 32],
+    lifetimeMs: 720,
+  },
+  mid: {
+    minimum: 24,
+    rise: 3,
+    gapMs: 80,
+    diameter: 28,
+    rgb: [57, 255, 108],
+    lifetimeMs: 620,
+  },
+  treble: {
+    minimum: 10,
+    rise: 4,
+    gapMs: 70,
+    diameter: 18,
+    rgb: [59, 145, 255],
+    lifetimeMs: 360,
+  },
+  yellow: {
+    bassMinimum: 48,
+    midMinimum: 32,
+    gapMs: 240,
+    diameter: 48,
+    rgb: [255, 221, 60],
+    lifetimeMs: 500,
+  },
+};
 
 let song;
 let analyzer;
-let trails = [];
-let playButton;
 let progressSlider;
+let previousLevels = null;
 
-// SETUP -------------------------------------------
+const trails = [];
+const lastMarkAt = {
+  bass: -Infinity,
+  mid: -Infinity,
+  treble: -Infinity,
+  yellow: -Infinity,
+};
 
 function setup() {
-  // Create the canvas.
-  let canvas = createCanvas(800, 500);
+  const canvas = createCanvas(800, 500);
   canvas.parent("sketch-holder");
 
-  // Load the audio file.
   song = createAudio("Audio/test-track.mp3");
   song.hide();
 
-  // Create an AudioAnalyzer object.
   analyzer = new AudioAnalyzer(song.elt);
 
-  // Create a play/pause button.
-  playButton = createButton("Play / Pause");
+  const playButton = createButton("Play / Pause");
   playButton.parent("sketch-holder");
   playButton.mousePressed(toggleMusic);
 
-  // Create a slider to move through the song.
   progressSlider = createSlider(0, 1000, 0, 1);
   progressSlider.parent("sketch-holder");
-
-  // Set the slider's width.
   progressSlider.style("width", "350px");
-
-  // Jump to a different part of the song when released.
+  progressSlider.attribute("aria-label", "Track position");
   progressSlider.elt.addEventListener("change", seekMusic);
 }
-
-// DRAW --------------------------------------------
 
 function draw() {
   background(0);
 
-  // Analyze the music continuously.
-  analyzer.update();
+  const now = millis();
+  const audio = song.elt;
+  const duration = audio.duration;
 
-  // Update the slider as the song plays.
-  if (song.elt.duration && !progressSlider.elt.matches(":active")) {
-    let progress = (song.elt.currentTime / song.elt.duration) * 1000;
-
-    progressSlider.value(progress);
+  if (
+    Number.isFinite(duration) &&
+    duration > 0 &&
+    !progressSlider.elt.matches(":active")
+  ) {
+    progressSlider.value((audio.currentTime / duration) * 1000);
   }
 
-  // Check if the mouse is inside the canvas.
-  let mouseInsideCanvas =
-    mouseX >= 0 && mouseX <= width && mouseY >= 0 && mouseY <= height;
+  const mouseInsideCanvas =
+    mouseX >= 0 && mouseX < width && mouseY >= 0 && mouseY < height;
 
-  // Only create trails while dragging inside the canvas.
-  if (mouseIsPressed && mouseInsideCanvas) {
-    let newTrail = new Trail(
-      mouseX,
-      mouseY,
-      analyzer.bass,
-      analyzer.mid,
-      analyzer.treble,
-    );
+  if (audio.paused || audio.seeking) {
+    previousLevels = null;
+  } else {
+    analyzer.update();
 
-    trails.push(newTrail);
+    const levels = {
+      bass: analyzer.bass,
+      mid: analyzer.mid,
+      treble: analyzer.treble,
+    };
+
+    if (previousLevels && mouseIsPressed && mouseInsideCanvas) {
+      drawAudioMarks(levels, now);
+    }
+
+    previousLevels = levels;
   }
 
-  // Update and display every trail.
-  for (let i = trails.length - 1; i >= 0; i--) {
-    trails[i].update();
-    trails[i].display();
+  // Remove expired marks, then paint from oldest to newest.
+  while (trails.length > 0 && trails[0].isFinished(now)) {
+    trails.shift();
+  }
 
-    if (trails[i].isFinished()) {
-      trails.splice(i, 1);
+  for (const trail of trails) {
+    if (!trail.isFinished(now)) {
+      trail.display(now);
     }
   }
-  // TEST: Show whether the mouse is being detected.
-  noStroke();
-  fill(255);
-  textSize(16);
-
-  text("Mouse X: " + mouseX, 20, 30);
-  text("Mouse Y: " + mouseY, 20, 50);
-  text("Mouse pressed: " + mouseIsPressed, 20, 70);
-
-  // Draw a temporary red circle at the mouse position.
-  fill(255, 0, 0);
-  circle(mouseX, mouseY, 20);
 }
 
-// PLAY / PAUSE
+function drawAudioMarks(levels, now) {
+  const bass = trailStyles.bass;
+  const mid = trailStyles.mid;
+  const treble = trailStyles.treble;
+  const yellow = trailStyles.yellow;
+
+  const bassHit =
+    levels.bass >= bass.minimum &&
+    levels.bass - previousLevels.bass >= bass.rise;
+
+  const midHit =
+    levels.mid >= mid.minimum && levels.mid - previousLevels.mid >= mid.rise;
+
+  const trebleHit =
+    analyzer.trebleHit === true ||
+    (levels.treble >= treble.minimum &&
+      levels.treble - previousLevels.treble >= treble.rise);
+
+  if (bassHit) {
+    addMark("bass", now);
+  }
+
+  // Let sustained mids leave a stroke while the mouse moves.
+  const mouseMoved = dist(mouseX, mouseY, pmouseX, pmouseY) >= 1;
+  if (midHit || (levels.mid >= mid.minimum && mouseMoved)) {
+    addMark("mid", now);
+  }
+
+  if (trebleHit) {
+    addMark("treble", now);
+  }
+
+  if (
+    (bassHit || midHit) &&
+    levels.bass >= yellow.bassMinimum &&
+    levels.mid >= yellow.midMinimum
+  ) {
+    addMark("yellow", now);
+  }
+}
+
+function addMark(band, now) {
+  const style = trailStyles[band];
+  if (now - lastMarkAt[band] < style.gapMs) {
+    return;
+  }
+
+  trails.push(
+    new Trail(mouseX, mouseY, style.diameter, style.rgb, style.lifetimeMs, now),
+  );
+  lastMarkAt[band] = now;
+}
+
 async function toggleMusic() {
   if (song.elt.paused) {
     await analyzer.start();
@@ -101,12 +176,12 @@ async function toggleMusic() {
   }
 }
 
-// SEEK THROUGH TRACK
 function seekMusic() {
   const duration = song.elt.duration;
   if (!Number.isFinite(duration) || duration <= 0) {
     return;
   }
 
+  previousLevels = null;
   song.elt.currentTime = (progressSlider.value() / 1000) * duration;
 }

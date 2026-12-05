@@ -1,41 +1,31 @@
 class Trail {
-  constructor(x, y, bass, mid, treble) {
-    // Store the position.
+  constructor(x, y, diameter, rgb, lifetimeMs, createdAt) {
     this.x = x;
     this.y = y;
-
-    this.trailColor = color(
-      constrain(bass, 0, 255), // Red
-      constrain(mid, 0, 255), // Green
-      constrain(treble, 0, 255), // Blue
-    );
-
-    // Bass also influences size.
-    this.size = map(bass, 0, 255, 15, 65);
-
-    // Starting opacity.
-    this.alpha = 220;
+    this.diameter = diameter;
+    this.rgb = rgb;
+    this.lifetimeMs = lifetimeMs;
+    this.createdAt = createdAt;
   }
 
-  update() {
-    // Fade the trail over time.
-    this.alpha -= 4;
+  display(now) {
+    const progress = (now - this.createdAt) / this.lifetimeMs;
+    const opacity = 235 * (1 - progress) ** 2;
+    const [r, g, b] = this.rgb;
+
+    noFill();
+
+    // A faint outer stroke gives the outline a soft edge.
+    stroke(r, g, b, opacity * 0.22);
+    strokeWeight(5);
+    circle(this.x, this.y, this.diameter);
+
+    stroke(r, g, b, opacity);
+    strokeWeight(1.5);
+    circle(this.x, this.y, this.diameter);
   }
 
-  display() {
-    noStroke();
-
-    fill(
-      red(this.trailColor),
-      green(this.trailColor),
-      blue(this.trailColor),
-      this.alpha,
-    );
-
-    circle(this.x, this.y, this.size);
-  }
-
-  isFinished() {
-    return this.alpha <= 0;
+  isFinished(now) {
+    return now - this.createdAt >= this.lifetimeMs;
   }
 }
