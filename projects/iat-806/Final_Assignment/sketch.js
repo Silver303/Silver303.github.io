@@ -1,3 +1,10 @@
+// Each name appears in the dropdown. Each file points to an MP3 in Audio/.
+const tracks = [
+  { name: "Test Track", file: "Audio/test-track.mp3" },
+  // Add another entry here after putting its MP3 in the Audio folder.
+  // { name: "Second Track", file: "Audio/second-track.mp3" },
+];
+
 const trailStyles = {
   bass: {
     minimum: 35,
@@ -50,11 +57,32 @@ function setup() {
   const canvas = createCanvas(800, 500);
   canvas.parent("sketch-holder");
 
-  song = createAudio("Audio/test-track.mp3");
+  // Use one audio element for every track so the analyzer stays connected.
+  song = createAudio(tracks[0].file);
   song.hide();
-
   analyzer = new AudioAnalyzer(song.elt);
 
+  // Add one dropdown option for each track in the list above.
+  const trackSelect = createSelect();
+  trackSelect.parent("sketch-holder");
+  trackSelect.attribute("aria-label", "Track");
+
+  for (const track of tracks) {
+    trackSelect.option(track.name, track.file);
+  }
+
+  // Changing the selection loads the track. Press Play when you're ready.
+  trackSelect.changed(() => {
+    const audio = song.elt;
+    audio.pause();
+    audio.src = trackSelect.value();
+    audio.load();
+
+    // Start the selected track with a clean canvas and seek position.
+    progressSlider.value(0);
+    previousLevels = null;
+    trails.length = 0;
+  });
   const playButton = createButton("Play / Pause");
   playButton.parent("sketch-holder");
   playButton.mousePressed(toggleMusic);
