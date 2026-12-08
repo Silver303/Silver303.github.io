@@ -91,6 +91,15 @@ function setup() {
 
   const viewButton = createButton("Outline / Echoes");
   viewButton.parent("sketch-holder");
+  // Show only the visual canvas in fullscreen. Press Esc to return.
+  const fullscreenButton = createButton("Fullscreen");
+  fullscreenButton.parent("sketch-holder");
+
+  fullscreenButton.mousePressed(() => {
+    canvas.elt.requestFullscreen().catch((error) => {
+      console.error("Could not enter fullscreen:", error);
+    });
+  });
   viewButton.mousePressed(() => {
     // Switch between the white camera check and the audio-reactive view.
     showOutlinePreview = !showOutlinePreview;
@@ -143,6 +152,12 @@ function draw() {
 
   if (showOutlinePreview && silhouette.path) {
     drawSilhouettePath(silhouette.path, [235, 245, 255], 0.9);
+  }
+  // Temporary test: show the live camera in the bottom-right corner.
+  const cameraVideo = silhouette.video;
+
+  if (cameraVideo && cameraVideo.readyState >= 2) {
+    drawingContext.drawImage(cameraVideo, width - 180, height - 112, 160, 90);
   }
   const audio = song.elt;
   const duration = audio.duration;
@@ -217,7 +232,10 @@ function drawAudioMarks(levels, now) {
 
   // Let sustained mids leave a stroke while the mouse moves.
   const mouseMoved = dist(mouseX, mouseY, pmouseX, pmouseY) >= 1;
-  if (midHit || (levels.mid >= mid.minimum && mouseMoved)) {
+  if (
+    midHit ||
+    (levels.mid >= mid.minimum && (silhouette.video || mouseMoved))
+  ) {
     addMark("mid", now);
   }
 
@@ -240,9 +258,31 @@ function addMark(band, now) {
     return;
   }
 
-  trails.push(
-    new Trail(mouseX, mouseY, style.diameter, style.rgb, style.lifetimeMs, now),
-  );
+  // Offset simultaneous outlines slightly so each colour stays visible.
+  const offsets = { bass: -6, mid: 0, treble: 6, yellow: 12 };
+
+  if (silhouette.video) {
+    trails.push(
+      new SilhouetteEcho(
+        silhouette.path,
+        style.rgb,
+        style.lifetimeMs,
+        now,
+        offsets[band],
+      ),
+    );
+  } else {
+    trails.push(
+      new Trail(
+        mouseX,
+        mouseY,
+        style.diameter,
+        style.rgb,
+        style.lifetimeMs,
+        now,
+      ),
+    );
+  }
   lastMarkAt[band] = now;
 }
 

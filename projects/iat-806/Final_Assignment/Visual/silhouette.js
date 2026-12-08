@@ -14,8 +14,9 @@ class Silhouette {
           "selfie_segmenter_landscape/float16/latest/selfie_segmenter_landscape.tflite",
       },
       runningMode: "VIDEO",
-      outputCategoryMask: true,
-      outputConfidenceMasks: false,
+      // Ask MediaPipe for a confidence score for each pixel.
+      outputCategoryMask: false,
+      outputConfidenceMasks: true,
     });
 
     // Play the webcam in a hidden video. The canvas will show only its outline.
@@ -39,6 +40,8 @@ class Silhouette {
     this.segmenter = segmenter;
     this.lastFrame = -1;
     this.lastRead = -Infinity;
+    // Start each camera session with no previous mask.
+    this.smoothedScores = null;
     this.path = null;
   }
 
@@ -66,10 +69,40 @@ class Silhouette {
     this.lastFrame = video.currentTime;
     this.lastRead = now;
 
-    this.segmenter.segmentForVideo(video, now, ({ categoryMask }) => {
-      if (!categoryMask) return;
+    this.segmenter.segmentForVideo(video, now, ({ confidenceMasks }) => {
+      // A single mask contains the person scores. With two masks, use index 1.
+      const personMask =
+        confidenceMasks?.length === 1
+          ? confidenceMasks[0]
+          : confidenceMasks?.[1];
 
-      // Fit the camera image into the canvas without stretching it.
+      if (!personMask) {
+        this.path = null;
+        return;
+      }
+
+      const currentScores = personMask.getAsFloat32Array();
+
+      if (
+        !this.smoothedScores ||
+        this.smoothedScores.length !== currentScores.length
+      ) {
+        // Copy the first mask so we can keep it after this frame.
+        this.smoothedScores = new Float32Array(currentScores);
+      } else {
+        // Blend 55% of the new frame with 45% of the previous smoothed mask.
+        for (let i = 0; i < currentScores.length; i++) {
+          this.smoothedScores[i] +=
+            (currentScores[i] - this.smoothedScores[i]) * 0.55;
+        }
+      }
+
+      const scores = this.smoothedScores;
+      const cutoff = 0.5;
+      const cols = personMask.width;
+      const rows = personMask.height;
+
+      // Fit the outline to the canvas while keeping the camera's proportions.
       const scale = Math.min(
         canvasWidth / video.videoWidth,
         canvasHeight / video.videoHeight,
@@ -78,39 +111,42 @@ class Silhouette {
       const imageHeight = video.videoHeight * scale;
       const left = (canvasWidth - imageWidth) / 2;
       const top = (canvasHeight - imageHeight) / 2;
-      const cols = categoryMask.width;
-      const rows = categoryMask.height;
       const dx = imageWidth / cols;
       const dy = imageHeight / rows;
 
-      const pixels = categoryMask.getAsUint8Array();
       const outline = new Path2D();
       let foundPerson = false;
 
+      function isPerson(x, y) {
+        return (
+          x >= 0 &&
+          x < cols &&
+          y >= 0 &&
+          y < rows &&
+          scores[y * cols + x] >= cutoff
+        );
+      }
+
       function edge(x1, y1, x2, y2) {
-        // Mirror the horizontal coordinates so the camera feels like a mirror.
+        // Mirror the outline so it follows you like a mirror.
         outline.moveTo(left + imageWidth - x1 * dx, top + y1 * dy);
         outline.lineTo(left + imageWidth - x2 * dx, top + y2 * dy);
       }
 
       for (let y = 0; y < rows; y++) {
         for (let x = 0; x < cols; x++) {
-          const i = y * cols + x;
-          // In this model, 1 means person and 0 means background.
-          if (pixels[i] !== 1) continue;
+          if (!isPerson(x, y)) continue;
           foundPerson = true;
 
-          // Trace only the sides where the person touches the background.
-          if (x === 0 || pixels[i - 1] !== 1) edge(x, y, x, y + 1);
-          if (x === cols - 1 || pixels[i + 1] !== 1)
-            edge(x + 1, y, x + 1, y + 1);
-          if (y === 0 || pixels[i - cols] !== 1) edge(x, y, x + 1, y);
-          if (y === rows - 1 || pixels[i + cols] !== 1)
-            edge(x, y + 1, x + 1, y + 1);
+          // Draw an edge only where a person pixel meets the background.
+          if (!isPerson(x - 1, y)) edge(x, y, x, y + 1);
+          if (!isPerson(x + 1, y)) edge(x + 1, y, x + 1, y + 1);
+          if (!isPerson(x, y - 1)) edge(x, y, x + 1, y);
+          if (!isPerson(x, y + 1)) edge(x, y + 1, x + 1, y + 1);
         }
       }
 
-      // Make a fresh path each time so saved echoes keep their original shape.
+      // Save a fresh path so older echoes can keep their own shape.
       this.path = foundPerson ? outline : null;
     });
   }
