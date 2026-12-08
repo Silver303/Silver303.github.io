@@ -42,6 +42,9 @@ class Silhouette {
     this.lastRead = -Infinity;
     // Start each camera session with no previous mask.
     this.smoothedScores = null;
+    // Reset movement measurements each time the camera starts.
+    this.previousPersonPixels = null;
+    this.movementIntensity = 0;
     this.path = null;
   }
 
@@ -101,6 +104,29 @@ class Silhouette {
       const cutoff = 0.5;
       const cols = personMask.width;
       const rows = personMask.height;
+      // Compare this frame's person mask with the previous camera frame.
+      const previous = this.previousPersonPixels;
+      const current = new Uint8Array(scores.length);
+
+      let changed = 0;
+      let occupied = 0;
+
+      for (let i = 0; i < scores.length; i++) {
+        current[i] = scores[i] >= cutoff ? 1 : 0;
+
+        if (previous && previous.length === current.length) {
+          // Count pixels occupied in either frame so distance from the camera
+          // has less effect on the movement score.
+          occupied += current[i] || previous[i];
+          changed += current[i] !== previous[i] ? 1 : 0;
+        }
+      }
+
+      const movement = occupied > 0 ? changed / occupied : 0;
+
+      // Smooth the score so tiny changes don't make the density jump.
+      this.movementIntensity += (movement - this.movementIntensity) * 0.35;
+      this.previousPersonPixels = current;
 
       // Fit the outline to the canvas while keeping the camera's proportions.
       const scale = Math.min(
@@ -123,7 +149,7 @@ class Silhouette {
           x < cols &&
           y >= 0 &&
           y < rows &&
-          scores[y * cols + x] >= cutoff
+          current[y * cols + x] === 1
         );
       }
 

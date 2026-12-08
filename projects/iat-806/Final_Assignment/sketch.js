@@ -254,7 +254,21 @@ function drawAudioMarks(levels, now) {
 
 function addMark(band, now) {
   const style = trailStyles[band];
-  if (now - lastMarkAt[band] < style.gapMs) {
+  let gapMs = style.gapMs;
+
+  if (silhouette.video) {
+    // Below 3% counts as still. At 15%, the effect reaches full intensity.
+    const intensity = constrain(
+      (silhouette.movementIntensity - 0.03) / (0.15 - 0.03),
+      0,
+      1,
+    );
+
+    // Leave more time between outlines when still, less when moving fast.
+    gapMs *= lerp(1.5, 0.65, intensity);
+  }
+
+  if (now - lastMarkAt[band] < gapMs) {
     return;
   }
 
