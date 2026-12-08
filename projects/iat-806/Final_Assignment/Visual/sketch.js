@@ -1,4 +1,6 @@
 let trails = [];
+let silhouette;
+let showOutlinePreview = true;
 
 function setup() {
   createCanvas(800, 500);

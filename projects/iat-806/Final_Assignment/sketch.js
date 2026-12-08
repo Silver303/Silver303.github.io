@@ -53,9 +53,49 @@ const lastMarkAt = {
   yellow: -Infinity,
 };
 
+let silhouette;
+let showOutlinePreview = true;
+
 function setup() {
   const canvas = createCanvas(800, 500);
   canvas.parent("sketch-holder");
+
+  silhouette = new Silhouette();
+
+  const cameraButton = createButton("Start Camera");
+  cameraButton.parent("sketch-holder");
+
+  cameraButton.mousePressed(async () => {
+    if (silhouette.video) {
+      silhouette.stop();
+      trails.length = 0;
+      cameraButton.html("Start Camera");
+      return;
+    }
+
+    cameraButton.elt.disabled = true;
+    cameraButton.html("Loading camera…");
+
+    try {
+      await silhouette.start();
+      showOutlinePreview = true;
+      trails.length = 0;
+      cameraButton.html("Stop Camera");
+    } catch (error) {
+      console.error("Could not start the camera:", error);
+      cameraButton.html("Retry Camera");
+    } finally {
+      cameraButton.elt.disabled = false;
+    }
+  });
+
+  const viewButton = createButton("Outline / Echoes");
+  viewButton.parent("sketch-holder");
+  viewButton.mousePressed(() => {
+    // Switch between the white camera check and the audio-reactive view.
+    showOutlinePreview = !showOutlinePreview;
+    trails.length = 0;
+  });
 
   // Use one audio element for every track so the analyzer stays connected.
   song = createAudio(tracks[0].file);
@@ -98,6 +138,12 @@ function draw() {
   background(0);
 
   const now = millis();
+  // Update the camera even when the music is paused.
+  silhouette.update(now, width, height);
+
+  if (showOutlinePreview && silhouette.path) {
+    drawSilhouettePath(silhouette.path, [235, 245, 255], 0.9);
+  }
   const audio = song.elt;
   const duration = audio.duration;
 
@@ -123,7 +169,12 @@ function draw() {
       treble: analyzer.treble,
     };
 
-    if (previousLevels && mouseIsPressed && mouseInsideCanvas) {
+    // Camera mode reacts automatically. Mouse mode reacts while you drag.
+    const canMakeMark = silhouette.video
+      ? !showOutlinePreview && Boolean(silhouette.path)
+      : mouseIsPressed && mouseInsideCanvas;
+
+    if (previousLevels && canMakeMark) {
       drawAudioMarks(levels, now);
     }
 
