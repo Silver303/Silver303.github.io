@@ -96,7 +96,7 @@ class Silhouette {
         // Blend 55% of the new frame with 45% of the previous smoothed mask.
         for (let i = 0; i < currentScores.length; i++) {
           this.smoothedScores[i] +=
-            (currentScores[i] - this.smoothedScores[i]) * 0.55;
+            (currentScores[i] - this.smoothedScores[i]) * 0.7;
         }
       }
 

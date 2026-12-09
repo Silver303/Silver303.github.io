@@ -16,7 +16,9 @@ class LiveAudio {
 
       this.source = this.context.createMediaStreamSource(this.stream);
       this.analyser = this.context.createAnalyser();
-      this.analyser.fftSize = 2048;
+      this.analyser.fftSize = 1024;
+      // Use less averaging so sharp hits show up sooner.
+      this.analyser.smoothingTimeConstant = 0.2;
       this.samples = new Uint8Array(this.analyser.frequencyBinCount);
 
       // Send the mix to the analyzer only. Rekordbox handles speaker playback.
