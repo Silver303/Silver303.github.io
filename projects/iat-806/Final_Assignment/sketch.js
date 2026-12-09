@@ -69,6 +69,8 @@ const trailStyles = {
 
 let song;
 let analyzer;
+// Holds the BlackHole audio source while Live Input is active.
+let liveInput = null;
 let progressSlider;
 let previousLevels = null;
 
@@ -188,6 +190,47 @@ function setup() {
   const playButton = createButton("Play / Pause");
   playButton.parent("playback-controls");
   playButton.mousePressed(toggleMusic);
+  const liveButton = createButton("Start Live Input");
+  liveButton.parent("playback-controls");
+
+  // Show input errors next to the button.
+  const liveStatus = createSpan("");
+  liveStatus.parent("playback-controls");
+  liveStatus.attribute("role", "status");
+
+  liveButton.elt.addEventListener("click", async () => {
+    liveButton.elt.disabled = true;
+    liveStatus.elt.textContent = "";
+
+    try {
+      if (liveInput) {
+        // Switch back to the regular track player.
+        const input = liveInput;
+        liveInput = null;
+        await input.stop();
+        liveButton.html("Start Live Input");
+      } else {
+        // Use the system input, which should be set to BlackHole 2ch.
+        const input = new LiveAudio();
+        await input.start();
+
+        // Pause the local track so only the rekordbox mix drives the visuals.
+        song.elt.pause();
+        liveInput = input;
+        liveButton.html("Stop Live Input");
+      }
+
+      previousLevels = null;
+      trails.length = 0;
+    } catch (error) {
+      liveStatus.elt.textContent = `Live input error: ${error.message}`;
+      console.error(error);
+    } finally {
+      playButton.elt.disabled = Boolean(liveInput);
+      progressSlider.elt.disabled = Boolean(liveInput);
+      liveButton.elt.disabled = false;
+    }
+  });
 
   progressSlider = createSlider(0, 1000, 0, 1);
   progressSlider.parent("playback-controls");
@@ -224,16 +267,19 @@ function draw() {
 
   const mouseInsideCanvas =
     mouseX >= 0 && mouseX < width && mouseY >= 0 && mouseY < height;
+  // Use BlackHole in live mode, or the local track while it's playing.
+  const source =
+    liveInput || (!audio.paused && !audio.seeking ? analyzer : null);
 
-  if (audio.paused || audio.seeking) {
+  if (!source) {
     previousLevels = null;
   } else {
-    analyzer.update();
+    source.update();
 
     const levels = {
-      bass: analyzer.bass,
-      mid: analyzer.mid,
-      treble: analyzer.treble,
+      bass: source.bass,
+      mid: source.mid,
+      treble: source.treble,
     };
 
     // Camera mode reacts automatically. Mouse mode reacts while you drag.
@@ -274,7 +320,7 @@ function drawAudioMarks(levels, now) {
     levels.mid >= mid.minimum && levels.mid - previousLevels.mid >= mid.rise;
 
   const trebleHit =
-    analyzer.trebleHit === true ||
+    (!liveInput && analyzer.trebleHit === true) ||
     (levels.treble >= treble.minimum &&
       levels.treble - previousLevels.treble >= treble.rise);
 
