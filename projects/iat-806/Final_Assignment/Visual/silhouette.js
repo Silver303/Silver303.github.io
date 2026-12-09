@@ -108,17 +108,43 @@ class Silhouette {
       const previous = this.previousPersonPixels;
       const current = new Uint8Array(scores.length);
 
+      // Sample nearby pixels to soften small bumps and fill narrow gaps.
+      // This scales the smoothing with the size of the mask.
+      // Smooth the outline while preserving thinner shapes like fingers.
+      const detailRadius = 0;
+      //const detailRadius = Math.max(1, Math.round(cols * 0.007));
       let changed = 0;
       let occupied = 0;
 
-      for (let i = 0; i < scores.length; i++) {
-        current[i] = scores[i] >= cutoff ? 1 : 0;
+      for (let y = 0; y < rows; y++) {
+        const top = Math.max(0, y - detailRadius);
+        const bottom = Math.min(rows - 1, y + detailRadius);
 
-        if (previous && previous.length === current.length) {
-          // Count pixels occupied in either frame so distance from the camera
-          // has less effect on the movement score.
-          occupied += current[i] || previous[i];
-          changed += current[i] !== previous[i] ? 1 : 0;
+        for (let x = 0; x < cols; x++) {
+          const left = Math.max(0, x - detailRadius);
+          const right = Math.min(cols - 1, x + detailRadius);
+          const i = y * cols + x;
+
+          // Give the centre pixel extra weight to preserve larger shapes.
+          const average =
+            (4 * scores[i] +
+              scores[top * cols + x] +
+              scores[bottom * cols + x] +
+              scores[y * cols + left] +
+              scores[y * cols + right] +
+              scores[top * cols + left] +
+              scores[top * cols + right] +
+              scores[bottom * cols + left] +
+              scores[bottom * cols + right]) /
+            12;
+
+          current[i] = average >= cutoff ? 1 : 0;
+
+          // Measure motion on the simplified shape so tiny details count less.
+          if (previous && previous.length === current.length) {
+            occupied += current[i] || previous[i];
+            changed += current[i] !== previous[i] ? 1 : 0;
+          }
         }
       }
 
@@ -167,8 +193,13 @@ class Silhouette {
           // Draw an edge only where a person pixel meets the background.
           if (!isPerson(x - 1, y)) edge(x, y, x, y + 1);
           if (!isPerson(x + 1, y)) edge(x + 1, y, x + 1, y + 1);
-          if (!isPerson(x, y - 1)) edge(x, y, x + 1, y);
-          if (!isPerson(x, y + 1)) edge(x, y + 1, x + 1, y + 1);
+          // Draw upper edges inside the frame, skipping the camera's top border.
+          if (y > 0 && !isPerson(x, y - 1)) {
+            edge(x, y, x + 1, y);
+          } // Draw lower edges inside the frame, skipping the camera's bottom border.
+          if (y < rows - 1 && !isPerson(x, y + 1)) {
+            edge(x, y + 1, x + 1, y + 1);
+          }
         }
       }
 

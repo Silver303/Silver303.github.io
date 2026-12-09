@@ -5,6 +5,33 @@ const tracks = [
   // { name: "Second Track", file: "Audio/second-track.mp3" },
 ];
 
+// Each palette assigns one colour to each audio trigger.
+const palettes = {
+  "EQ Colours": {
+    bass: [255, 79, 32],
+    mid: [57, 255, 108],
+    treble: [59, 145, 255],
+    yellow: [255, 221, 60],
+  },
+  Ultraviolet: {
+    bass: [255, 66, 150],
+    mid: [165, 104, 255],
+    treble: [77, 220, 255],
+    yellow: [255, 205, 120],
+  },
+};
+
+// These values multiply each colour's existing fade time and spacing.
+// A smaller gap lets the sketch save outlines more often.
+const echoProfiles = {
+  Original: { lifetime: 1, gap: 1 },
+  "Quick Pulses": { lifetime: 0.6, gap: 1.3 },
+  "Long Echoes": { lifetime: 1.6, gap: 0.8 },
+};
+
+let selectedPalette = "EQ Colours";
+let selectedEchoProfile = "Original";
+
 const trailStyles = {
   bass: {
     minimum: 35,
@@ -91,6 +118,33 @@ function setup() {
 
   const viewButton = createButton("Outline / Echoes");
   viewButton.parent("sketch-holder");
+  // Let the performer change the palette during playback.
+  const paletteSelect = createSelect();
+  paletteSelect.parent("sketch-holder");
+  paletteSelect.attribute("aria-label", "Colour palette");
+
+  for (const name of Object.keys(palettes)) {
+    paletteSelect.option(name);
+  }
+
+  paletteSelect.selected(selectedPalette);
+  paletteSelect.changed(() => {
+    selectedPalette = paletteSelect.value();
+  });
+
+  // Let the performer change the fade time and spacing of new echoes.
+  const echoSelect = createSelect();
+  echoSelect.parent("sketch-holder");
+  echoSelect.attribute("aria-label", "Echo behaviour");
+
+  for (const name of Object.keys(echoProfiles)) {
+    echoSelect.option(name);
+  }
+
+  echoSelect.selected(selectedEchoProfile);
+  echoSelect.changed(() => {
+    selectedEchoProfile = echoSelect.value();
+  });
   // Show only the visual canvas in fullscreen. Press Esc to return.
   const fullscreenButton = createButton("Fullscreen");
   fullscreenButton.parent("sketch-holder");
@@ -253,7 +307,16 @@ function drawAudioMarks(levels, now) {
 }
 
 function addMark(band, now) {
-  const style = trailStyles[band];
+  const baseStyle = trailStyles[band];
+  const profile = echoProfiles[selectedEchoProfile];
+
+  // Combine the band's settings with the selected palette and echo behaviour.
+  const style = {
+    ...baseStyle,
+    rgb: palettes[selectedPalette][band],
+    lifetimeMs: baseStyle.lifetimeMs * profile.lifetime,
+    gapMs: baseStyle.gapMs * profile.gap,
+  };
   let gapMs = style.gapMs;
 
   if (silhouette.video) {
