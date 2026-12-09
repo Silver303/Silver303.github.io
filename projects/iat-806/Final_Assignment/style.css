@@ -1,0 +1,189 @@
+/* Dark page with a muted, acid-green accent. */
+body {
+  margin: 0;
+  background: #101110;
+  color: #e5e8df;
+  font-family: ui-monospace, monospace;
+}
+
+.ipulse {
+  width: min(960px, calc(100% - 32px));
+  margin: 24px auto;
+}
+
+/* Header typography and colours match the Afterglow controls. */
+.ipulse h1 {
+  margin: 0 0 8px;
+  color: #66f1ed;
+  font:
+    600 clamp(2rem, 5vw, 3rem)/1.05 system-ui,
+    sans-serif;
+  letter-spacing: -0.04em;
+}
+
+/* Style the description and the paragraph containing the GitHub link. */
+.ipulse > p {
+  max-width: 58ch;
+  margin: 0 0 14px;
+  color: #a1b5bd;
+  font:
+    400 0.95rem/1.55 system-ui,
+    sans-serif;
+}
+
+/* Give the GitHub link the same shape and hover treatment as the buttons. */
+.ipulse > p > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  box-sizing: border-box;
+  padding: 6px 14px;
+  border: 1px solid #28636a;
+  border-radius: 999px;
+  background: #101a24;
+  color: #66f1ed;
+  font:
+    500 0.875rem/1.3 system-ui,
+    sans-serif;
+  text-decoration: none;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.ipulse > p > a:hover,
+.ipulse > p > a:focus-visible {
+  background-color: #183941;
+  border-color: #66f1ed;
+  color: #cffffe;
+  box-shadow: 0 0 15px rgb(91 230 236 / 28%);
+}
+
+.ipulse > p > a:focus-visible {
+  outline: 2px solid #66f1ed;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ipulse > p > a {
+    transition: none;
+  }
+}
+
+/* Keep the visual area black and scale it with the window. */
+#sketch-holder {
+  background: #000;
+  border: 1px solid #353831;
+}
+
+#sketch-holder canvas {
+  display: block;
+  width: 100% !important;
+  height: auto !important;
+}
+
+#sketch-holder canvas:fullscreen {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain;
+  background: #000;
+}
+
+/* Playback on the left, visual controls on the right.
+   Both groups wrap when the window is narrow. */
+.control-strip,
+#playback-controls,
+#visual-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.control-strip {
+  justify-content: space-between;
+  margin-top: 10px;
+  padding: 10px;
+  background: #191b18;
+  border: 1px solid #353831;
+}
+
+/* Afterglow buttons and dropdowns */
+.control-strip {
+  --afterglow-cyan: #66f1ed;
+  --afterglow-glow: rgb(91 230 236 / 28%);
+}
+
+.control-strip button,
+.control-strip select {
+  min-height: 42px;
+  padding: 8px 16px;
+  border: 1px solid #28636a;
+  border-radius: 999px;
+  background: #101a24;
+  color: var(--afterglow-cyan);
+  color-scheme: dark;
+  font:
+    500 0.875rem/1.3 system-ui,
+    sans-serif;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+/* Remove the browser's default button bevel. */
+.control-strip button {
+  appearance: none;
+}
+.control-strip select {
+  appearance: none;
+  padding-right: 38px; /* Leave room between the text and the arrow. */
+
+  /* Two diagonal strokes form the dropdown arrow. */
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--afterglow-cyan) 50%),
+    linear-gradient(135deg, var(--afterglow-cyan) 50%, transparent 50%);
+  background-position:
+    right 19px center,
+    right 14px center;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+
+/* Brighten the border and add a soft halo on hover or keyboard focus. */
+.control-strip button:not(:disabled):hover,
+.control-strip select:not(:disabled):hover,
+.control-strip button:focus-visible,
+.control-strip select:focus-visible {
+  background: #183941;
+  border-color: var(--afterglow-cyan);
+  color: #cffffe;
+  box-shadow: 0 0 15px var(--afterglow-glow);
+}
+
+.control-strip :focus-visible {
+  outline: 2px solid var(--afterglow-cyan);
+  outline-offset: 3px;
+}
+
+.control-strip button:disabled,
+.control-strip select:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .control-strip button,
+  .control-strip select {
+    transition: none;
+  }
+}
+.control-strip input[type="range"] {
+  width: min(170px, 50vw);
+  accent-color: var(--afterglow-cyan);
+}

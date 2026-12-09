@@ -3,41 +3,51 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>iPulse · Final Project Working Prototype</title>
 
-    <title>Final Project working prototype</title>
+    <!-- Load style.css from the same folder as this HTML file. -->
+    <link rel="stylesheet" href="style.css" />
 
-    <!-- Load p5.js only once -->
-    <script src="https://cdn.jsdelivr.net/npm/p5@2.3.3/lib/p5.min.js"></script>
-
-    <!-- Load our classes -->
-    <script src="Audio/AudioAnalyzer.js"></script>
-    <script src="Visual/trail.js"></script>
-
-    <!-- Load the Silhouette class before sketch.js uses it. -->
+    <!-- Load p5.js and the project classes before the main sketch. -->
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/p5@2.3.3/lib/p5.min.js"
+    ></script>
+    <script defer src="Audio/AudioAnalyzer.js"></script>
+    <script defer src="Visual/trail.js"></script>
     <script defer src="Visual/silhouette.js"></script>
-
-    <!-- Load the main sketch -->
-    <script src="sketch.js" defer></script>
+    <script defer src="sketch.js"></script>
   </head>
 
   <body>
-    <h3>Final Project</h3>
+    <main class="ipulse">
+      <h1>iPulse</h1>
 
-    <p>
-      An audio-reactive visual system combining music and movement. Click play
-      to start the music and click and drag the mouse to see the EQ colour
-      visualization.
-    </p>
+      <p>
+        Play a track and drag across the canvas to test the EQ colours, or start
+        the camera to use your silhouette.
+      </p>
 
-    <p>
-      <a
-        href="https://github.com/Silver303/Silver303.github.io/tree/main/projects/iat-806/Final_Assignment"
-      >
-        View the code on GitHub
-      </a>
-    </p>
+      <p>
+        <a
+          href="https://github.com/Silver303/Silver303.github.io/tree/main/projects/iat-806/Final_Assignment"
+        >
+          View the code on GitHub
+        </a>
+      </p>
 
-    <!-- The p5.js canvas will appear here -->
-    <div id="sketch-holder"></div>
+      <!-- p5 adds the canvas here. -->
+      <div id="sketch-holder"></div>
+
+      <!-- p5 adds the buttons, dropdowns, and slider to these groups. -->
+      <div class="control-strip">
+        <div id="playback-controls" role="group" aria-label="Playback"></div>
+        <div
+          id="visual-controls"
+          role="group"
+          aria-label="Visual controls"
+        ></div>
+      </div>
+    </main>
   </body>
 </html>
