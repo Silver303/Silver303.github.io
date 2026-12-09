@@ -90,7 +90,7 @@ function setup() {
   silhouette = new Silhouette();
 
   const cameraButton = createButton("Start Camera");
-  cameraButton.parent("sketch-holder");
+  cameraButton.parent("visual-controls");
 
   cameraButton.mousePressed(async () => {
     if (silhouette.video) {
@@ -117,10 +117,9 @@ function setup() {
   });
 
   const viewButton = createButton("Outline / Echoes");
-  viewButton.parent("sketch-holder");
-  // Let the performer change the palette during playback.
+  viewButton.parent("visual-controls"); // Let the performer change the palette during playback.
   const paletteSelect = createSelect();
-  paletteSelect.parent("sketch-holder");
+  paletteSelect.parent("visual-controls");
   paletteSelect.attribute("aria-label", "Colour palette");
 
   for (const name of Object.keys(palettes)) {
@@ -134,7 +133,7 @@ function setup() {
 
   // Let the performer change the fade time and spacing of new echoes.
   const echoSelect = createSelect();
-  echoSelect.parent("sketch-holder");
+  echoSelect.parent("visual-controls");
   echoSelect.attribute("aria-label", "Echo behaviour");
 
   for (const name of Object.keys(echoProfiles)) {
@@ -147,7 +146,7 @@ function setup() {
   });
   // Show only the visual canvas in fullscreen. Press Esc to return.
   const fullscreenButton = createButton("Fullscreen");
-  fullscreenButton.parent("sketch-holder");
+  fullscreenButton.parent("visual-controls");
 
   fullscreenButton.mousePressed(() => {
     canvas.elt.requestFullscreen().catch((error) => {
@@ -167,7 +166,7 @@ function setup() {
 
   // Add one dropdown option for each track in the list above.
   const trackSelect = createSelect();
-  trackSelect.parent("sketch-holder");
+  trackSelect.parent("playback-controls");
   trackSelect.attribute("aria-label", "Track");
 
   for (const track of tracks) {
@@ -187,12 +186,11 @@ function setup() {
     trails.length = 0;
   });
   const playButton = createButton("Play / Pause");
-  playButton.parent("sketch-holder");
+  playButton.parent("playback-controls");
   playButton.mousePressed(toggleMusic);
 
   progressSlider = createSlider(0, 1000, 0, 1);
-  progressSlider.parent("sketch-holder");
-  progressSlider.style("width", "350px");
+  progressSlider.parent("playback-controls");
   progressSlider.attribute("aria-label", "Track position");
   progressSlider.elt.addEventListener("change", seekMusic);
 }
