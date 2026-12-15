@@ -160,42 +160,45 @@ function setup() {
   });
 
   const viewButton = createButton("Preview Outline");
-  viewButton.parent("visual-controls"); // Let the performer change the palette during playback.
-  // Describe what the colour dropdown controls.
+  viewButton.parent("visual-controls"); // Create the colour palette label.
   const paletteLabel = createElement("label", "Colour Palette");
   paletteLabel.parent("visual-controls");
-  paletteSelect.id("palette-select");
-  paletteLabel.addClass("control-label");
-  paletteLabel.attribute("for", "palette-select");
+  paletteLabel.elt.classList.add("control-label");
+  paletteLabel.elt.htmlFor = "palette-select";
+
+  // Create the colour palette dropdown.
   const paletteSelect = createSelect();
   paletteSelect.parent("visual-controls");
-  paletteSelect.attribute("aria-label", "Colour palette");
+  paletteSelect.elt.id = "palette-select";
 
   for (const name of Object.keys(palettes)) {
     paletteSelect.option(name);
   }
 
   paletteSelect.selected(selectedPalette);
+
   paletteSelect.changed(() => {
     selectedPalette = paletteSelect.value();
   });
-
   // Let the performer change the fade time and spacing of new trails.
   // Describe what the trail dropdown controls.
+  // Create the trail behaviour label.
   const trailLabel = createElement("label", "Trail Behaviour");
   trailLabel.parent("visual-controls");
-  trailLabel.addClass("control-label");
-  trailLabel.attribute("for", "trail-select");
+  trailLabel.elt.classList.add("control-label");
+  trailLabel.elt.htmlFor = "trail-select";
+
+  // Create the trail behaviour dropdown.
   const echoSelect = createSelect();
   echoSelect.parent("visual-controls");
-  echoSelect.id("trail-select");
-  echoSelect.attribute("aria-label", "Trail behaviour");
+  echoSelect.elt.id = "trail-select";
 
   for (const name of Object.keys(echoProfiles)) {
     echoSelect.option(name);
   }
 
   echoSelect.selected(selectedEchoProfile);
+
   echoSelect.changed(() => {
     selectedEchoProfile = echoSelect.value();
   });
