@@ -23,33 +23,49 @@
 
   <body>
     <main class="ipulse">
-      <h1>iPulse</h1>
+      <header class="project-header">
+        <h1>iPulse</h1>
 
-      <p>
-        Play a track and drag across the canvas to test the EQ colours, or start
-        the camera to use your silhouette.
+        <p class="tagline">Audio-reactive motion visuals</p>
+
+        <p class="instructions">
+          Choose a track or connect a live audio input. Start your camera and
+          move to the music.
+        </p>
+      </header>
+
+      <div id="sketch-holder"></div>
+
+      <div class="control-strip">
+        <section class="control-group">
+          <h2>Audio Source</h2>
+          <p>Play a local track or connect your DJ software.</p>
+          <div id="playback-controls"></div>
+        </section>
+
+        <section class="control-group">
+          <h2>Visual Settings</h2>
+          <p>Choose how your motion appears on screen.</p>
+          <div id="visual-controls"></div>
+        </section>
+
+        <section class="control-group">
+          <h2>Projection</h2>
+          <div id="projection-controls"></div>
+        </section>
+      </div>
+
+      <p id="experience-status" role="status">
+        Select a track and press Play to get started.
       </p>
 
-      <p>
+      <footer>
         <a
           href="https://github.com/Silver303/Silver303.github.io/tree/main/projects/iat-806/Final_Assignment"
         >
           View the code on GitHub
         </a>
-      </p>
-
-      <!-- p5 adds the canvas here. -->
-      <div id="sketch-holder"></div>
-
-      <!-- p5 adds the buttons, dropdowns, and slider to these groups. -->
-      <div class="control-strip">
-        <div id="playback-controls" role="group" aria-label="Playback"></div>
-        <div
-          id="visual-controls"
-          role="group"
-          aria-label="Visual controls"
-        ></div>
-      </div>
+      </footer>
     </main>
   </body>
 </html>

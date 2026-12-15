@@ -60,13 +60,13 @@ const palettes = {
 // These values multiply each colour's existing fade time and spacing.
 // A smaller gap lets the sketch save outlines more often.
 const echoProfiles = {
-  Original: { lifetime: 1, gap: 1 },
-  "Quick Pulses": { lifetime: 0.6, gap: 1.3 },
-  "Long Echoes": { lifetime: 1.6, gap: 0.8 },
+  "Balanced Trails": { lifetime: 1, gap: 1 },
+  "Short Trails": { lifetime: 0.6, gap: 1.3 },
+  "Long Trails": { lifetime: 1.6, gap: 0.8 },
 };
 
 let selectedPalette = "EQ Colours";
-let selectedEchoProfile = "Original";
+let selectedEchoProfile = "Balanced Trails";
 
 const trailStyles = {
   bass: {
@@ -154,7 +154,7 @@ function setup() {
     }
   });
 
-  const viewButton = createButton("Outline / Echoes");
+  const viewButton = createButton("Outline / Trails");
   viewButton.parent("visual-controls"); // Let the performer change the palette during playback.
   const paletteSelect = createSelect();
   paletteSelect.parent("visual-controls");
@@ -169,10 +169,10 @@ function setup() {
     selectedPalette = paletteSelect.value();
   });
 
-  // Let the performer change the fade time and spacing of new echoes.
+  // Let the performer change the fade time and spacing of new trails.
   const echoSelect = createSelect();
   echoSelect.parent("visual-controls");
-  echoSelect.attribute("aria-label", "Echo behaviour");
+  echoSelect.attribute("aria-label", "Trail behaviour");
 
   for (const name of Object.keys(echoProfiles)) {
     echoSelect.option(name);
@@ -318,19 +318,25 @@ function draw() {
       treble: source.treble,
     };
 
-    // Temporarily display the measured frequency levels.
+    // Display frequency levels using the currently selected colour palette.
+    const activePalette = palettes[selectedPalette];
+
     push();
     noStroke();
     textSize(14);
 
-    fill(255, 79, 32);
+    // Bass frequency
+    fill(...activePalette.bass);
     text("LOW: " + nf(levels.bass, 1, 1), 20, 30);
 
-    fill(57, 255, 108);
+    // Midrange frequency
+    fill(...activePalette.mid);
     text("MID: " + nf(levels.mid, 1, 1), 20, 50);
 
-    fill(59, 145, 255);
+    // High frequency
+    fill(...activePalette.treble);
     text("HIGH: " + nf(levels.treble, 1, 1), 20, 70);
+
     pop();
 
     // Camera mode reacts automatically. Mouse mode reacts while you drag.
