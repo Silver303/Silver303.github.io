@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>iPulse</title>
+
+    <!-- Load the interface styling. -->
+    <link rel="stylesheet" href="style.css" />
+
+    <!-- Load p5.js. -->
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/p5@2.3.3/lib/p5.min.js"
+    ></script>
+
+    <!-- Load the audio and visualization classes. -->
+    <script defer src="Audio/AudioAnalyzer.js"></script>
+    <script defer src="Audio/LiveAudio.js"></script>
+    <script defer src="Visual/trail.js"></script>
+    <script defer src="Visual/silhouette.js"></script>
+
+    <!-- Load the main sketch last. -->
+    <script defer src="sketch.js"></script>
+  </head>
+
+  <body>
+    <main class="ipulse">
+      <!-- Project heading. -->
+      <header class="project-header">
+        <h1>iPulse</h1>
+
+        <p class="tagline">Audio-reactive motion visuals</p>
+
+        <p class="instructions">
+          Play a track, start your camera and move to the music!
+        </p>
+      </header>
+
+      <!-- Main two-column interface. -->
+      <div class="workspace">
+        <!-- LEFT: visualization and audio player. -->
+        <div class="performance-area">
+          <!-- The p5.js canvas appears here. -->
+          <div id="sketch-holder"></div>
+
+          <!-- Music player. -->
+          <section class="control-strip audio-panel">
+            <h2>Audio Player</h2>
+
+            <!-- Playback button, track name and timeline. -->
+            <div class="player-row">
+              <div id="play-control"></div>
+
+              <div class="track-information">
+                <div id="track-information"></div>
+                <div id="seek-control"></div>
+              </div>
+            </div>
+
+            <!-- Track selection and file uploads. -->
+            <div id="playback-controls"></div>
+
+            <!-- Live audio connection and feedback. -->
+            <div class="live-section">
+              <div id="live-controls"></div>
+            </div>
+          </section>
+        </div>
+
+        <!-- RIGHT: camera and visual settings. -->
+        <aside class="control-strip visual-panel">
+          <h2>Visual Settings</h2>
+
+          <!-- Your existing JavaScript creates these controls. -->
+          <div id="visual-controls"></div>
+
+          <!-- JavaScript updates the instructions based on user interaction. -->
+          <p id="experience-status" role="status"></p>
+        </aside>
+      </div>
+
+      <!-- Project source code. -->
+      <footer>
+        <a
+          href="https://github.com/Silver303/Silver303.github.io/tree/main/projects/iat-806/Final_Assignment"
+        >
+          View the code on GitHub
+        </a>
+      </footer>
+    </main>
+  </body>
+</html>

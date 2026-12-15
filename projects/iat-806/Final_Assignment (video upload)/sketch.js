@@ -1,0 +1,985 @@
+// Preloaded demo track.
+const tracks = [
+  {
+    name: "UFO95 - Feed Manipulation (Demo Track)",
+    file: "Audio/test-track.mp3",
+  },
+];
+// Each palette assigns one colour to each audio trigger.
+const palettes = {
+  RGB: {
+    bass: [255, 79, 32],
+    mid: [57, 255, 108],
+    treble: [59, 145, 255],
+    yellow: [255, 221, 60],
+  },
+
+  Custom: {
+    bass: [255, 79, 32],
+    mid: [57, 255, 108],
+    treble: [59, 145, 255],
+    yellow: [255, 221, 60],
+  },
+
+  Ultraviolet: {
+    bass: [255, 66, 150],
+    mid: [165, 104, 255],
+    treble: [77, 220, 255],
+    yellow: [255, 205, 120],
+  },
+
+  "Acid Rave": {
+    bass: [252, 3, 161],
+    mid: [255, 234, 0],
+    treble: [87, 227, 255],
+    yellow: [255, 110, 0],
+  },
+
+  "Deep Ocean": {
+    bass: [15, 64, 125], // Deep ocean blue
+    mid: [22, 145, 195], // Ocean blue
+    treble: [158, 240, 255], // Illuminated surface
+    yellow: [55, 200, 235], // Turquoise light rays
+  },
+
+  Infrared: {
+    bass: [255, 30, 50],
+    mid: [255, 100, 20],
+    treble: [255, 190, 80],
+    yellow: [255, 235, 180],
+  },
+
+  Icy: {
+    bass: [100, 130, 255],
+    mid: [190, 215, 240],
+    treble: [130, 255, 255],
+    yellow: [240, 250, 255],
+  },
+
+  Monochrome: {
+    bass: [120, 120, 120],
+    mid: [180, 180, 180],
+    treble: [255, 255, 255],
+    yellow: [220, 220, 220],
+  },
+};
+
+// These values multiply each colour's existing fade time and spacing.
+// A smaller gap lets the sketch save outlines more often.
+const echoProfiles = {
+  "Default Trails": { lifetime: 1, gap: 1 },
+  "Short Trails": { lifetime: 0.6, gap: 1.3 },
+  "Long Trails": { lifetime: 3, gap: 1.5 },
+};
+
+let selectedPalette = "RGB";
+let selectedEchoProfile = "Default Trails";
+
+const trailStyles = {
+  bass: {
+    minimum: 35,
+    rise: 5,
+    gapMs: 105,
+    diameter: 38,
+    rgb: [255, 79, 32],
+    lifetimeMs: 720,
+  },
+  mid: {
+    minimum: 24,
+    rise: 3,
+    gapMs: 80,
+    diameter: 28,
+    rgb: [57, 255, 108],
+    lifetimeMs: 620,
+  },
+  treble: {
+    minimum: 10,
+    rise: 4,
+    gapMs: 70,
+    diameter: 18,
+    rgb: [59, 145, 255],
+    lifetimeMs: 360,
+  },
+  yellow: {
+    bassMinimum: 48,
+    midMinimum: 32,
+    gapMs: 240,
+    diameter: 48,
+    rgb: [255, 221, 60],
+    lifetimeMs: 500,
+  },
+};
+
+let song;
+let analyzer;
+// Holds the BlackHole audio source while Live Input is active.
+let liveInput = null;
+let progressSlider;
+let previousLevels = null;
+
+const trails = [];
+const lastMarkAt = {
+  bass: -Infinity,
+  mid: -Infinity,
+  treble: -Infinity,
+  yellow: -Infinity,
+};
+
+let silhouette;
+// Start with music-reactive trails selected.
+// True displays only the white silhouette.
+// False displays coloured music trails.
+let showOutlinePreview = false;
+
+function setup() {
+  const canvas = createCanvas(800, 500);
+  canvas.parent("sketch-holder");
+
+  silhouette = new Silhouette();
+  // Create reusable headings for the visual settings panel.
+  function createSettingsHeading(title) {
+    // Create a heading using an HTML h3 element.
+    const heading = createElement("h3", title);
+
+    // Place it inside the visual settings panel.
+    heading.parent("visual-controls");
+
+    // Apply the heading style defined in style.css.
+    heading.elt.classList.add("settings-heading");
+  }
+
+  // Introduce the camera controls.
+  createSettingsHeading("Motion Input");
+
+  const cameraButton = createButton("Start Camera");
+  cameraButton.parent("visual-controls");
+
+  cameraButton.elt.addEventListener("click", async () => {
+    const status = document.getElementById("experience-status");
+
+    // Temporarily disable the button while processing the request.
+    cameraButton.elt.disabled = true;
+
+    try {
+      if (silhouette.video) {
+        // Remove the camera preview from the settings panel.
+        silhouette.video.remove();
+
+        // Stop the webcam and segmentation model.
+        silhouette.stop();
+
+        // Clear any remaining silhouette trails.
+        trails.length = 0;
+
+        // Update the camera button.
+        cameraButton.html("Start Camera");
+
+        // Disable the display toggle while the camera is off.
+        displayToggle.elt.disabled = true;
+
+        // Reset the display mode for the next camera session.
+        trailsOption.elt.checked = true;
+        showOutlinePreview = false;
+
+        status.textContent =
+          "Camera stopped. Play music, then click + drag your mouse on the canvas to test the visuals.";
+      } else {
+        // Start the webcam and load the segmentation model.
+        cameraButton.html("Loading Camera…");
+        status.textContent = "Starting camera. Please allow camera access.";
+
+        await silhouette.start();
+
+        // Reuse the existing webcam video for the camera preview.
+        const cameraPreview = silhouette.video;
+
+        // Give the video an ID so we can style it in CSS.
+        cameraPreview.id = "camera-preview";
+
+        // Describe the preview for accessibility.
+        cameraPreview.setAttribute("aria-label", "Live camera preview");
+
+        // Place the preview directly below the camera button.
+        cameraButton.elt.after(cameraPreview);
+
+        showOutlinePreview = false;
+        trails.length = 0;
+
+        // Update the camera button.
+        cameraButton.html("Stop Camera");
+
+        // Enable both display modes.
+        displayToggle.elt.disabled = false;
+
+        // Start with music-responsive trails selected.
+        trailsOption.elt.checked = true;
+        showOutlinePreview = false;
+
+        status.textContent =
+          "Camera enabled and active. Play music and dance to see your silhouette in motion!";
+      }
+    } catch (error) {
+      console.error("Camera error:", error);
+      cameraButton.html(silhouette.video ? "Stop Camera" : "Start Camera");
+      status.textContent = "Camera error: " + error.message;
+    } finally {
+      cameraButton.elt.disabled = false;
+    }
+  });
+
+  // DISPLAY MODE ------------------------------------
+
+  // Group the two display options together.
+  const displayToggle = createElement("fieldset");
+  displayToggle.parent("visual-controls");
+  displayToggle.elt.classList.add("display-toggle");
+
+  // Give the group a visible and accessible title.
+  const displayLabel = createElement("legend", "Display Mode");
+  displayLabel.parent(displayToggle);
+
+  // Create a container for the two options.
+  const toggleOptions = createDiv();
+  toggleOptions.parent(displayToggle);
+  toggleOptions.elt.classList.add("toggle-options");
+
+  // Create both options using a reusable function.
+  function createDisplayOption(name, value) {
+    // Create a clickable label.
+    const label = createElement("label");
+    label.parent(toggleOptions);
+
+    // Create a radio input so only one option can be selected.
+    const input = createElement("input");
+    input.parent(label);
+    input.attribute("type", "radio");
+    input.attribute("name", "display-mode");
+    input.attribute("value", value);
+
+    // Display the option's name.
+    const text = createSpan(name);
+    text.parent(label);
+
+    // Return the input so we can access it later.
+    return input;
+  }
+
+  // Create the two available display modes.
+  const trailsOption = createDisplayOption("Music Trails", "trails");
+
+  const outlineOption = createDisplayOption("Outline Only", "outline");
+
+  // Select music trails by default.
+  trailsOption.elt.checked = true;
+
+  // Disable the toggle until the camera starts.
+  displayToggle.elt.disabled = true;
+
+  // Group the palette and custom colour controls together.
+  // Use the dropdown label as the section heading.
+  const paletteLabel = createElement("label", "Colour Palette");
+
+  paletteLabel.parent("visual-controls");
+  paletteLabel.elt.classList.add("settings-heading");
+
+  // Associate the label with its dropdown.
+  paletteLabel.elt.htmlFor = "palette-select";
+
+  // Create the colour palette dropdown.
+  const paletteSelect = createSelect();
+  paletteSelect.parent("visual-controls");
+  paletteSelect.elt.id = "palette-select";
+
+  for (const name of Object.keys(palettes)) {
+    paletteSelect.option(name);
+  }
+
+  paletteSelect.selected(selectedPalette);
+
+  // Container holding the four custom colour pickers.
+  const colourControls = createDiv();
+  colourControls.parent("visual-controls");
+  colourControls.elt.classList.add("colour-controls");
+  colourControls.elt.hidden = true;
+
+  // Explain each frequency range using familiar musical sounds.
+  const colourLabels = {
+    bass: "Bass & Kick Drums",
+    mid: "Vocals & Melodies",
+    treble: "Hi-Hats & Cymbals",
+    yellow: "Bass + Mid Accent",
+  };
+
+  // Provide additional context for users unfamiliar with EQ.
+  const colourDescriptions = {
+    bass: "Low frequencies · deep, heavy sounds",
+    mid: "Mid frequencies · vocals and instruments",
+    treble: "High frequencies · bright, sharp sounds",
+    yellow: "Accent colour for when lows and mids are strong together",
+  };
+
+  const colourPickers = {};
+
+  // Convert an RGB array into a hexadecimal colour for the picker.
+  function toHex(rgb) {
+    return (
+      "#" +
+      rgb
+        .map((value) => Math.round(value).toString(16).padStart(2, "0"))
+        .join("")
+    );
+  }
+
+  // Create one colour picker for each frequency band.
+  for (const band of Object.keys(colourLabels)) {
+    const group = createDiv();
+    group.parent(colourControls);
+    group.elt.classList.add("colour-picker-group");
+
+    const label = createElement("label", colourLabels[band]);
+    label.parent(group);
+    // Explain which sounds influence this colour.
+    const description = createP(colourDescriptions[band]);
+
+    // Place the explanation inside the corresponding colour group.
+    description.parent(group);
+
+    // Apply a quieter text style.
+    description.elt.classList.add("frequency-description");
+    label.elt.htmlFor = `colour-${band}`;
+
+    const picker = createColorPicker(toHex(palettes.Custom[band]));
+
+    picker.parent(group);
+    picker.elt.id = `colour-${band}`;
+
+    colourPickers[band] = picker;
+
+    // Save the user's selected colour to the Custom palette.
+    picker.input(() => {
+      const chosen = picker.color();
+
+      palettes.Custom[band] = [red(chosen), green(chosen), blue(chosen)];
+    });
+  }
+
+  // CUSTOM PALETTE EDITOR ---------------------------
+
+  // Update the palette and automatically show or hide the editor.
+  function updatePalette() {
+    // Get the currently selected palette from the dropdown.
+    selectedPalette = paletteSelect.value();
+
+    // Check whether the user selected Custom.
+    const isCustom = selectedPalette === "Custom";
+
+    // Show the colour editor only when Custom is selected.
+    colourControls.elt.hidden = !isCustom;
+
+    // Restore the user's previously selected custom colours.
+    if (isCustom) {
+      for (const band of Object.keys(colourPickers)) {
+        colourPickers[band].elt.value = toHex(palettes.Custom[band]);
+      }
+    }
+  }
+
+  // Update the editor whenever the dropdown selection changes.
+  paletteSelect.changed(updatePalette);
+
+  // Set the correct visibility when the page first loads.
+  updatePalette();
+
+  // Let the performer change the fade time and spacing of new trails.
+  // Describe what the trail dropdown controls.
+  // Create the trail behaviour label.
+  // Group the controls that affect how trails appear and fade.
+  // Use a single heading for the trail behaviour dropdown.
+  const trailLabel = createElement("label", "Trail Behaviour");
+
+  trailLabel.parent("visual-controls");
+  trailLabel.elt.classList.add("settings-heading");
+
+  // Associate the label with its dropdown.
+  trailLabel.elt.htmlFor = "trail-select";
+
+  // Create the trail behaviour dropdown.
+  const echoSelect = createSelect();
+  echoSelect.parent("visual-controls");
+  echoSelect.elt.id = "trail-select";
+
+  // Display shorter names while preserving the internal preset names.
+  for (const name of Object.keys(echoProfiles)) {
+    // Remove the repeated word "Trails" from the visible label.
+    const displayName = name.replace(" Trails", "");
+
+    // Keep the original value for the visualization calculations.
+    echoSelect.option(displayName, name);
+  }
+
+  echoSelect.selected(selectedEchoProfile);
+
+  echoSelect.changed(() => {
+    selectedEchoProfile = echoSelect.value();
+  });
+
+  // Show only the visual canvas in fullscreen. Press Esc to return.
+  // Create a fullscreen icon inside the visual area.
+  const fullscreenButton = createButton("⛶");
+  fullscreenButton.parent("sketch-holder");
+  fullscreenButton.elt.id = "fullscreen-button";
+  fullscreenButton.attribute("aria-label", "Enter fullscreen");
+  fullscreenButton.attribute("title", "Enter fullscreen");
+
+  const visualArea = document.getElementById("sketch-holder");
+
+  fullscreenButton.elt.addEventListener("click", async () => {
+    try {
+      // Enter or exit fullscreen using the browser's fullscreen API.
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else {
+        await visualArea.requestFullscreen();
+      }
+    } catch (error) {
+      console.error("Fullscreen error:", error);
+    }
+  });
+
+  // Update the icon when entering fullscreen or exiting with Esc.
+  document.addEventListener("fullscreenchange", () => {
+    const isFullscreen = document.fullscreenElement === visualArea;
+
+    fullscreenButton.html(isFullscreen ? "×" : "⛶");
+
+    const label = isFullscreen ? "Exit fullscreen" : "Enter fullscreen";
+    fullscreenButton.attribute("aria-label", label);
+    fullscreenButton.attribute("title", label);
+  });
+
+  // DISPLAY MODE INTERACTION -------------------------
+
+  // Update the visualization when a display option changes.
+  displayToggle.elt.addEventListener("change", () => {
+    // Check whether Outline Only is selected.
+    showOutlinePreview = outlineOption.elt.checked;
+
+    // Clear previously generated trails when switching modes.
+    trails.length = 0;
+
+    // Find the existing status message.
+    const status = document.getElementById("experience-status");
+
+    if (showOutlinePreview) {
+      // Explain the white silhouette preview.
+      status.textContent =
+        "Showing your live silhouette. Move to check camera tracking.";
+    } else {
+      // Explain how to activate the coloured trails.
+      status.textContent =
+        liveInput || !song.elt.paused
+          ? "Music trails active. Move to the music."
+          : "Press Play and move to create coloured trails.";
+    }
+  });
+
+  // Use one audio element for every track so the analyzer stays connected.
+  song = createAudio(tracks[0].file);
+  song.hide();
+  analyzer = new AudioAnalyzer(song.elt);
+
+  // TRACK SELECTION ---------------------------------
+
+  const trackLabel = createElement("label", "Track Library");
+  trackLabel.parent("playback-controls");
+  trackLabel.elt.classList.add("control-label");
+  trackLabel.elt.htmlFor = "track-select";
+
+  // Create the dropdown with one demo track.
+  const trackSelect = createSelect();
+  trackSelect.parent("playback-controls");
+  trackSelect.elt.id = "track-select";
+  trackSelect.option(tracks[0].name, tracks[0].file);
+
+  // Create the current track display.
+  const nowPlaying = createP("");
+  // Display the track information beside the play button.
+  nowPlaying.parent("track-information");
+  nowPlaying.elt.classList.add("now-playing");
+  nowPlaying.attribute("role", "status");
+
+  // Display the selected track name or live audio connection.
+  function updateNowPlaying() {
+    // Retrieve the name of the demo or uploaded track.
+    const trackName =
+      trackSelect.elt.selectedOptions[0]?.textContent || "Unknown Track";
+
+    // Keep the track title consistent during playback and pause.
+    if (liveInput) {
+      nowPlaying.elt.textContent = "Live Audio Connected";
+    } else {
+      // Hide the demo label in the player while keeping it in the library.
+      nowPlaying.elt.textContent = trackName.replace(" (Demo Track)", "");
+    }
+  }
+
+  // Update the display when the track or playback state changes.
+  trackSelect.elt.addEventListener("change", updateNowPlaying);
+  song.elt.addEventListener("play", updateNowPlaying);
+  song.elt.addEventListener("pause", updateNowPlaying);
+  song.elt.addEventListener("ended", updateNowPlaying);
+
+  // Display the demo track name when the page first loads.
+  updateNowPlaying();
+
+  // Create a group for the user's music.
+  const myMusic = document.createElement("optgroup");
+  myMusic.label = "My Music";
+
+  // Load the selected track and reset the playback position.
+  trackSelect.changed(() => {
+    song.elt.pause();
+    song.elt.src = trackSelect.value();
+    song.elt.load();
+
+    progressSlider.value(0);
+    previousLevels = null;
+    trails.length = 0;
+  });
+
+  // DRAG AND DROP -----------------------------------
+
+  // Create a hidden file picker for multiple audio files.
+  const fileInput = createElement("input");
+  fileInput.parent("playback-controls");
+  fileInput.attribute("type", "file");
+  fileInput.attribute("accept", "audio/*");
+  fileInput.attribute("multiple", "");
+  fileInput.elt.hidden = true;
+
+  // Create the visible upload area.
+  const dropZone = createButton("Drop audio files here or click to browse");
+
+  dropZone.parent("playback-controls");
+  dropZone.elt.classList.add("audio-dropzone");
+
+  // Display upload feedback.
+  const uploadStatus = createP("");
+  uploadStatus.parent("playback-controls");
+  uploadStatus.elt.classList.add("upload-status");
+  uploadStatus.attribute("role", "status");
+
+  // Add audio files to the dropdown.
+  function addAudioFiles(files) {
+    const audioFiles = Array.from(files).filter(
+      (file) =>
+        file.type.startsWith("audio/") ||
+        /\.(mp3|wav|m4a|flac|ogg|aac|aiff)$/i.test(file.name),
+    );
+
+    if (audioFiles.length === 0) {
+      uploadStatus.html("Please choose an audio file.");
+      return;
+    }
+
+    let firstTrackUrl;
+
+    // Create a dropdown option for each audio file.
+    for (let i = 0; i < audioFiles.length; i++) {
+      const file = audioFiles[i];
+      const url = URL.createObjectURL(file);
+      const name = file.name.replace(/\.[^.]+$/, "");
+
+      myMusic.appendChild(new Option(name, url));
+
+      if (i === 0) {
+        firstTrackUrl = url;
+      }
+    }
+
+    trackSelect.elt.appendChild(myMusic);
+
+    // Select and load the first added track.
+    trackSelect.elt.value = firstTrackUrl;
+    trackSelect.elt.dispatchEvent(new Event("change"));
+
+    uploadStatus.html(`${audioFiles.length} track(s) added.`);
+  }
+
+  // Open the file browser when clicked.
+  dropZone.mousePressed(() => {
+    fileInput.elt.click();
+  });
+
+  // Handle files selected through the file browser.
+  fileInput.changed(() => {
+    addAudioFiles(fileInput.elt.files);
+    fileInput.elt.value = "";
+  });
+
+  // Highlight the area when dragging files over it.
+  dropZone.elt.addEventListener("dragover", (event) => {
+    event.preventDefault();
+    dropZone.elt.classList.add("drag-active");
+  });
+
+  // Remove the highlight when dragging away.
+  dropZone.elt.addEventListener("dragleave", () => {
+    dropZone.elt.classList.remove("drag-active");
+  });
+
+  // Handle dropped files.
+  dropZone.elt.addEventListener("drop", (event) => {
+    event.preventDefault();
+    dropZone.elt.classList.remove("drag-active");
+
+    addAudioFiles(event.dataTransfer.files);
+  });
+  // Create a single play and pause icon button.
+  const playButton = createButton("▶");
+
+  // Position it beside the track information.
+  playButton.parent("play-control");
+
+  // Apply the primary playback button styling.
+  playButton.elt.id = "play-button";
+
+  // Describe the button for screen readers.
+  playButton.attribute("aria-label", "Play");
+
+  // Use the existing music playback function.
+  playButton.elt.addEventListener("click", toggleMusic);
+
+  // Change the icon when the audio starts or stops.
+  function updatePlayIcon() {
+    const playing = !song.elt.paused && !song.elt.ended;
+
+    playButton.html(playing ? "❚❚" : "▶");
+
+    const action = playing ? "Pause" : "Play";
+
+    playButton.attribute("aria-label", action);
+    playButton.attribute("title", action);
+  }
+
+  // Keep the icon synchronized with actual playback.
+  song.elt.addEventListener("play", updatePlayIcon);
+  song.elt.addEventListener("pause", updatePlayIcon);
+  song.elt.addEventListener("ended", updatePlayIcon);
+
+  // Set the initial icon.
+  updatePlayIcon();
+  // Connect to an external audio source such as rekordbox.
+  const liveButton = createButton("Connect Live Audio"); // Place the live input button in its dedicated section.
+  liveButton.parent("live-controls");
+  // Show input errors next to the button.
+  const liveStatus = createSpan("");
+  liveStatus.parent("live-controls");
+  liveStatus.attribute("role", "status");
+
+  liveButton.elt.addEventListener("click", async () => {
+    liveButton.elt.disabled = true;
+    liveStatus.elt.textContent = "";
+
+    try {
+      if (liveInput) {
+        // Switch back to the regular track player.
+        const input = liveInput;
+        liveInput = null;
+        await input.stop();
+        // Return to the disconnected button state.
+        liveButton.html("Connect Live Audio");
+      } else {
+        // Use the system input, which should be set to BlackHole 2ch.
+        const input = new LiveAudio();
+        await input.start();
+
+        // Pause the local track so only the rekordbox mix drives the visuals.
+        song.elt.pause();
+        liveInput = input;
+        // Allow the user to disconnect the active audio source.
+        liveButton.html("Disconnect Live Audio");
+      }
+
+      previousLevels = null;
+      trails.length = 0;
+    } catch (error) {
+      liveStatus.elt.textContent = `Live input error: ${error.message}`;
+      console.error(error);
+    } finally {
+      playButton.elt.disabled = Boolean(liveInput);
+      progressSlider.elt.disabled = Boolean(liveInput);
+      updateNowPlaying();
+      liveButton.elt.disabled = false;
+    }
+  });
+
+  progressSlider = createSlider(0, 1000, 0, 1);
+  // Position the timeline underneath the track title.
+  progressSlider.parent("seek-control");
+  progressSlider.attribute("aria-label", "Track position");
+  progressSlider.elt.addEventListener("change", seekMusic);
+}
+
+function draw() {
+  background(0);
+
+  const now = millis();
+  // Update the camera even when the music is paused.
+  silhouette.update(now, width, height);
+
+  if (
+    silhouette.path &&
+    (showOutlinePreview || (!liveInput && song.elt.paused))
+  ) {
+    drawSilhouettePath(silhouette.path, [235, 245, 255], 0.9);
+  }
+
+  const audio = song.elt;
+  const duration = audio.duration;
+
+  if (
+    Number.isFinite(duration) &&
+    duration > 0 &&
+    !progressSlider.elt.matches(":active")
+  ) {
+    progressSlider.value((audio.currentTime / duration) * 1000);
+  }
+
+  const mouseInsideCanvas =
+    mouseX >= 0 && mouseX < width && mouseY >= 0 && mouseY < height;
+  // Use BlackHole in live mode, or the local track while it's playing.
+  const source =
+    liveInput || (!audio.paused && !audio.seeking ? analyzer : null);
+
+  if (!source) {
+    previousLevels = null;
+  } else {
+    source.update();
+
+    const levels = {
+      bass: source.bass,
+      mid: source.mid,
+      treble: source.treble,
+    };
+
+    // Camera mode reacts automatically. Mouse mode reacts while you drag.
+    const canMakeMark = silhouette.video
+      ? !showOutlinePreview && Boolean(silhouette.path)
+      : mouseIsPressed && mouseInsideCanvas;
+
+    if (previousLevels && canMakeMark) {
+      drawAudioMarks(levels, now);
+    }
+
+    previousLevels = levels;
+  }
+
+  // Remove expired marks, then paint from oldest to newest.
+  while (trails.length > 0 && trails[0].isFinished(now)) {
+    trails.shift();
+  }
+
+  for (const trail of trails) {
+    if (!trail.isFinished(now)) {
+      trail.display(now);
+    }
+  }
+}
+
+function drawAudioMarks(levels, now) {
+  // Convert measured frequency levels into intensities between 0 and 1.
+  const bassStrength = constrain(map(levels.bass, 35, 200, 0, 1), 0, 1);
+  const midStrength = constrain(map(levels.mid, 24, 200, 0, 1), 0, 1);
+  const trebleStrength = constrain(map(levels.treble, 10, 200, 0, 1), 0, 1);
+
+  // Each frequency band can independently produce an outline.
+  if (bassStrength > 0.15) {
+    addMark("bass", now, bassStrength);
+  }
+
+  if (midStrength > 0.15) {
+    addMark("mid", now, midStrength);
+  }
+
+  if (trebleStrength > 0.15) {
+    addMark("treble", now, trebleStrength);
+  }
+
+  // Yellow represents simultaneous strong bass and mids.
+  if (bassStrength > 0.65 && midStrength > 0.65) {
+    addMark("yellow", now, Math.min(bassStrength, midStrength));
+  }
+}
+
+function addMark(band, now, strength = 1) {
+  const baseStyle = trailStyles[band];
+  const profile = echoProfiles[selectedEchoProfile];
+
+  // Combine the band's settings with the selected palette and echo behaviour.
+  const style = {
+    ...baseStyle,
+    // Use the selected palette and adjust brightness using frequency strength.
+    rgb: palettes[selectedPalette][band].map(
+      (channel) => channel * lerp(0.25, 1, strength),
+    ),
+    lifetimeMs: baseStyle.lifetimeMs * profile.lifetime,
+    gapMs: baseStyle.gapMs * profile.gap,
+  };
+  let gapMs = style.gapMs;
+
+  if (silhouette.video) {
+    // Below 3% counts as still. At 15%, the effect reaches full intensity.
+    const intensity = constrain(
+      (silhouette.movementIntensity - 0.03) / (0.15 - 0.03),
+      0,
+      1,
+    );
+
+    // Leave more time between outlines when still, less when moving fast.
+    gapMs *= lerp(1.5, 0.65, intensity);
+  }
+
+  if (now - lastMarkAt[band] < gapMs) {
+    return;
+  }
+  // Slightly separate the frequency colours so that
+  // simultaneous sounds remain individually visible.
+  const offsets = {
+    bass: -6,
+    mid: 0,
+    treble: 6,
+    yellow: 12,
+  };
+
+  if (silhouette.video) {
+    trails.push(
+      new SilhouetteEcho(
+        silhouette.path,
+        style.rgb,
+        style.lifetimeMs,
+        now,
+        offsets[band],
+      ),
+    );
+  } else {
+    trails.push(
+      new Trail(
+        mouseX,
+        mouseY,
+        style.diameter,
+        style.rgb,
+        style.lifetimeMs,
+        now,
+      ),
+    );
+  }
+  lastMarkAt[band] = now;
+}
+
+async function toggleMusic() {
+  if (song.elt.paused) {
+    await analyzer.start();
+    await song.elt.play();
+  } else {
+    song.pause();
+  }
+}
+
+function seekMusic() {
+  const duration = song.elt.duration;
+  if (!Number.isFinite(duration) || duration <= 0) {
+    return;
+  }
+
+  previousLevels = null;
+  song.elt.currentTime = (progressSlider.value() / 1000) * duration;
+}
+
+// USER INSTRUCTIONS --------------------------------
+
+// Remember the current camera state.
+let cameraState = "initial";
+
+// Update the instructions based on the current interaction.
+function updateInstructions() {
+  // Find the instruction container in index.html.
+  const status = document.getElementById("experience-status");
+
+  // Check whether the local music is playing.
+  const musicPlaying = !song.elt.paused && !song.elt.ended;
+
+  // Check whether the camera is active.
+  const cameraActive = Boolean(silhouette.video);
+
+  // Keep camera errors visible until the user tries again.
+  if (cameraState === "error") {
+    return;
+  }
+
+  // CAMERA LOADING ---------------------------------
+
+  if (cameraState === "loading") {
+    status.textContent = "Starting camera. Please allow camera access.";
+
+    return;
+  }
+
+  // OUTLINE PREVIEW --------------------------------
+
+  if (cameraActive && showOutlinePreview) {
+    status.textContent = "Move to preview your silhouette.";
+
+    return;
+  }
+
+  // LIVE AUDIO -------------------------------------
+
+  if (liveInput) {
+    status.textContent = cameraActive
+      ? "Play music from your audio source and dance to the music!"
+      : "Play music from your audio source and click + drag across the canvas.";
+
+    return;
+  }
+
+  // CAMERA AND MUSIC -------------------------------
+
+  if (cameraActive && musicPlaying) {
+    status.textContent = "Dance to the music!";
+
+    return;
+  }
+
+  // CAMERA ACTIVE WITHOUT MUSIC --------------------
+
+  if (cameraActive) {
+    status.textContent =
+      "Press Play and move to see your silhouette react to the music.";
+
+    return;
+  }
+
+  // CAMERA STOPPED ---------------------------------
+
+  if (cameraState === "stopped") {
+    status.textContent = musicPlaying
+      ? "Camera stopped. Click + drag across the canvas to continue."
+      : "Camera stopped. Press Play and click + drag across the canvas.";
+
+    return;
+  }
+
+  // MUSIC PLAYING WITHOUT CAMERA -------------------
+
+  if (musicPlaying) {
+    status.textContent = "Click + drag across the canvas to create trails.";
+
+    return;
+  }
+
+  // INITIAL INSTRUCTIONS ---------------------------
+
+  status.textContent =
+    "Press Play and click + drag across the canvas, or start your camera.";
+}

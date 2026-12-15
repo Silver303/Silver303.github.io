@@ -100,7 +100,7 @@ class Silhouette {
       const enterThreshold = 0.4;
 
       // Retain only a small amount of detection stability.
-      const exitThreshold = 0.37;
+      const exitThreshold = 0.37; 
 
       // Retrieve the previous silhouette.
       const previous = this.previousPersonPixels;
