@@ -3,62 +3,143 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>iPulse · Final Project Working Prototype</title>
 
-    <!-- Load style.css from the same folder as this HTML file. -->
+    <title>iPulse</title>
     <link rel="stylesheet" href="style.css" />
 
-    <!-- Load p5.js and the project classes before the main sketch. -->
+    <!-- Load p5.js and the project classes. -->
     <script
       defer
       src="https://cdn.jsdelivr.net/npm/p5@2.3.3/lib/p5.min.js"
     ></script>
     <script defer src="Audio/AudioAnalyzer.js"></script>
+    <script defer src="Audio/LiveAudio.js"></script>
     <script defer src="Visual/trail.js"></script>
     <script defer src="Visual/silhouette.js"></script>
-    <!-- Load the live audio input class before the main sketch. -->
-    <script defer src="Audio/LiveAudio.js"></script>
     <script defer src="sketch.js"></script>
   </head>
 
   <body>
     <main class="ipulse">
+      <!-- Header and audio source selection -->
       <header class="project-header">
         <h1>iPulse</h1>
 
-        <p class="tagline">Audio-reactive motion visuals</p>
-
-        <p class="instructions">
-          Choose a track or connect a live audio input. Start your camera and
-          move to the music.
-        </p>
+        <div class="source-controls" aria-label="Audio source">
+          <button id="local-mode" aria-pressed="true">Local Tracks</button>
+          <button id="live-mode" aria-pressed="false">Live Input</button>
+        </div>
       </header>
 
-      <div id="sketch-holder"></div>
-
-      <div class="control-strip">
-        <section class="control-group">
-          <h2>Audio Source</h2>
-          <p>Play a local track or connect your DJ software.</p>
-          <div id="playback-controls"></div>
-        </section>
-
-        <section class="control-group">
-          <h2>Visual Settings</h2>
-          <p>Choose how your motion appears on screen.</p>
-          <div id="visual-controls"></div>
-        </section>
+      <!-- Visual canvas -->
+      <div id="sketch-holder">
+        <button
+          id="fullscreen-button"
+          aria-label="Enter fullscreen"
+          title="Enter fullscreen"
+        >
+          ⛶
+        </button>
       </div>
 
-      <p id="experience-status" role="status">
-        Select a track and press Play to get started.
-      </p>
+      <!-- Camera and display controls -->
+      <div class="camera-toolbar">
+        <div class="control-row">
+          <button id="camera-button">Start Camera</button>
+          <span id="camera-status">Camera off</span>
+        </div>
+
+        <div class="control-row">
+          <span class="control-label">Display</span>
+          <button id="trails-button" aria-pressed="true">Trails</button>
+          <button id="outline-button" aria-pressed="false">Outline</button>
+        </div>
+      </div>
+
+      <!-- Local audio mode -->
+      <section id="local-audio-panel" aria-label="Local audio">
+        <div class="player">
+          <button id="play-button" aria-label="Play" title="Play">▶</button>
+
+          <div id="now-playing" hidden role="status">
+            <span class="now-playing-label">Now Playing</span>
+            <div id="current-track"></div>
+          </div>
+
+          <div class="timeline">
+            <input
+              id="progress-slider"
+              type="range"
+              min="0"
+              max="1000"
+              value="0"
+              aria-label="Playback position"
+            />
+
+            <div class="track-times">
+              <span id="elapsed-time">0:00</span>
+              <span id="total-time">0:00</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Demo library and personal music -->
+        <div class="track-library">
+          <label for="track-select">Track Library</label>
+          <select id="track-select"></select>
+
+          <button id="drop-zone">+ Add Tracks / Drop Audio Here</button>
+
+          <input id="file-input" type="file" accept="audio/*" multiple hidden />
+
+          <span id="upload-status" role="status"></span>
+        </div>
+      </section>
+
+      <!-- External audio mode -->
+      <section id="live-audio-panel" hidden aria-label="Live audio">
+        <div class="control-row live-controls">
+          <label for="live-device">Audio Input</label>
+          <select id="live-device">
+            <option value="">System Default Input</option>
+          </select>
+          <button id="scan-inputs">Find Inputs</button>
+          <button id="live-button">Start Live Input</button>
+        </div>
+
+        <p id="live-status" role="status">
+          Select BlackHole or another audio input to connect your music.
+        </p>
+      </section>
+
+      <!-- Creative settings -->
+      <section class="visual-settings" aria-label="Visual settings">
+        <div class="setting">
+          <label for="palette-select">Colour Palette</label>
+          <select id="palette-select"></select>
+        </div>
+
+        <div class="setting">
+          <label for="trail-select">Trail Length</label>
+          <select id="trail-select"></select>
+        </div>
+
+        <div class="setting">
+          <label for="arrangement-select">Trail Arrangement</label>
+          <select id="arrangement-select"></select>
+        </div>
+      </section>
+
+      <!-- Show custom colours only when Custom is selected. -->
+      <div id="custom-colours" class="custom-colours" hidden></div>
+
+      <p id="experience-status" role="status"></p>
 
       <footer>
         <a
           href="https://github.com/Silver303/Silver303.github.io/tree/main/projects/iat-806/Final_Assignment"
         >
-          View the code on GitHub
+          View Code on GitHub
         </a>
       </footer>
     </main>
