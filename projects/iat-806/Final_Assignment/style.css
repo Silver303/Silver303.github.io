@@ -187,3 +187,104 @@ body {
   width: min(170px, 50vw);
   accent-color: var(--afterglow-cyan);
 }
+
+/* Project heading and instructions */
+.project-header {
+  margin-bottom: 24px;
+}
+
+.tagline {
+  color: #66f1ed;
+  font:
+    500 1.1rem system-ui,
+    sans-serif;
+}
+
+.instructions {
+  color: #a1b5bd;
+  font:
+    400 0.9rem/1.6 system-ui,
+    sans-serif;
+}
+
+/* Organize the controls into distinct sections. */
+.control-strip {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+  gap: 16px;
+  padding: 16px;
+  background: #0d1319;
+  border: 1px solid #28636a;
+  border-radius: 12px;
+}
+
+.control-group {
+  padding: 16px;
+  background: #101a24;
+  border: 1px solid #243b43;
+  border-radius: 8px;
+}
+
+.control-group h2 {
+  margin: 0 0 6px;
+  color: #66f1ed;
+  font:
+    500 1rem system-ui,
+    sans-serif;
+}
+
+.control-group p {
+  margin: 0 0 16px;
+  color: #a1b5bd;
+  font:
+    400 0.85rem/1.5 system-ui,
+    sans-serif;
+}
+
+#playback-controls,
+#visual-controls,
+#projection-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Labels help users understand what each dropdown changes. */
+.control-label {
+  flex-basis: 100%;
+  margin-top: 8px;
+  color: #a1b5bd;
+  font:
+    500 0.8rem system-ui,
+    sans-serif;
+}
+
+/* Give users feedback about the current interaction. */
+#experience-status {
+  padding: 12px 0;
+  color: #66f1ed;
+  font:
+    400 0.85rem/1.5 system-ui,
+    sans-serif;
+}
+
+footer a {
+  color: #a1b5bd;
+  font:
+    400 0.8rem system-ui,
+    sans-serif;
+  text-decoration: none;
+}
+
+footer a:hover {
+  color: #66f1ed;
+}
+
+/* Stack the control sections on smaller displays. */
+@media (max-width: 700px) {
+  .control-strip {
+    grid-template-columns: 1fr;
+  }
+}

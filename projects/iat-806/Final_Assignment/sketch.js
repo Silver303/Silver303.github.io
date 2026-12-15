@@ -142,7 +142,12 @@ function setup() {
     cameraButton.html("Loading camera…");
 
     try {
-      await silhouette.start();
+      // Start directly in the audio-reactive trail mode.
+      showOutlinePreview = false;
+      viewButton.html("Preview Outline");
+
+      document.getElementById("experience-status").textContent =
+        "Camera active. Play music and move to create trails.";
       showOutlinePreview = true;
       trails.length = 0;
       cameraButton.html("Stop Camera");
@@ -154,8 +159,14 @@ function setup() {
     }
   });
 
-  const viewButton = createButton("Outline / Trails");
+  const viewButton = createButton("Preview Outline");
   viewButton.parent("visual-controls"); // Let the performer change the palette during playback.
+  // Describe what the colour dropdown controls.
+  const paletteLabel = createElement("label", "Colour Palette");
+  paletteLabel.parent("visual-controls");
+  paletteSelect.id("palette-select");
+  paletteLabel.addClass("control-label");
+  paletteLabel.attribute("for", "palette-select");
   const paletteSelect = createSelect();
   paletteSelect.parent("visual-controls");
   paletteSelect.attribute("aria-label", "Colour palette");
@@ -170,8 +181,14 @@ function setup() {
   });
 
   // Let the performer change the fade time and spacing of new trails.
+  // Describe what the trail dropdown controls.
+  const trailLabel = createElement("label", "Trail Behaviour");
+  trailLabel.parent("visual-controls");
+  trailLabel.addClass("control-label");
+  trailLabel.attribute("for", "trail-select");
   const echoSelect = createSelect();
   echoSelect.parent("visual-controls");
+  echoSelect.id("trail-select");
   echoSelect.attribute("aria-label", "Trail behaviour");
 
   for (const name of Object.keys(echoProfiles)) {
@@ -184,17 +201,19 @@ function setup() {
   });
   // Show only the visual canvas in fullscreen. Press Esc to return.
   const fullscreenButton = createButton("Fullscreen");
-  fullscreenButton.parent("visual-controls");
-
+  fullscreenButton.parent("projection-controls");
   fullscreenButton.mousePressed(() => {
     canvas.elt.requestFullscreen().catch((error) => {
       console.error("Could not enter fullscreen:", error);
     });
   });
+
   viewButton.mousePressed(() => {
-    // Switch between the white camera check and the audio-reactive view.
+    // Switch between the live outline and music-responsive trails.
     showOutlinePreview = !showOutlinePreview;
     trails.length = 0;
+
+    viewButton.html(showOutlinePreview ? "Show Trails" : "Preview Outline");
   });
 
   // Use one audio element for every track so the analyzer stays connected.
