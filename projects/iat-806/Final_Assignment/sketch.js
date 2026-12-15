@@ -67,13 +67,13 @@ const palettes = {
 // These values multiply each colour's existing fade time and spacing.
 // A smaller gap lets the sketch save outlines more often.
 const echoProfiles = {
-  "Balanced Trails": { lifetime: 1, gap: 1 },
+  "Default Trails": { lifetime: 1, gap: 1 },
   "Short Trails": { lifetime: 0.6, gap: 1.3 },
-  "Long Trails": { lifetime: 1.6, gap: 0.8 },
+  "Long Trails": { lifetime: 3, gap: 1.5 },
 };
 
 let selectedPalette = "RGB";
-let selectedEchoProfile = "Balanced Trails";
+let selectedEchoProfile = "Default Trails";
 
 const trailStyles = {
   bass: {
@@ -126,26 +126,10 @@ const lastMarkAt = {
 };
 
 let silhouette;
-let showOutlinePreview = true;
-// Define how frequency colours are arranged in each trail.
-const layerProfiles = {
-  "Bass Inside": {
-    bass: 0,
-    mid: 1,
-    yellow: 2,
-    treble: 3,
-  },
-
-  "Bass Outside": {
-    treble: 0,
-    yellow: 1,
-    mid: 2,
-    bass: 3,
-  },
-};
-
-// Start with low frequencies closest to the body.
-let selectedLayerProfile = "Bass Inside";
+// Start with music-reactive trails selected.
+// True displays only the white silhouette.
+// False displays coloured music trails.
+let showOutlinePreview = false;
 
 function setup() {
   const canvas = createCanvas(800, 500);
@@ -182,8 +166,15 @@ function setup() {
         silhouette.stop();
         trails.length = 0;
 
+        // Update the camera button.
         cameraButton.html("Start Camera");
-        viewButton.elt.disabled = true;
+
+        // Disable the display toggle while the camera is off.
+        displayToggle.elt.disabled = true;
+
+        // Reset the display mode for the next camera session.
+        trailsOption.elt.checked = true;
+        showOutlinePreview = false;
 
         status.textContent =
           "Camera stopped. Drag on the canvas to test the visuals.";
@@ -197,10 +188,16 @@ function setup() {
         showOutlinePreview = false;
         trails.length = 0;
 
+        // Update the camera button.
         cameraButton.html("Stop Camera");
-        viewButton.elt.disabled = false;
-        // The camera starts in music-reactive trail mode.
-        viewButton.html("Show Outline Only");
+
+        // Enable both display modes.
+        displayToggle.elt.disabled = false;
+
+        // Start with music-responsive trails selected.
+        trailsOption.elt.checked = true;
+        showOutlinePreview = false;
+
         status.textContent =
           "Camera active. Play music and move to create trails.";
       }
@@ -213,11 +210,54 @@ function setup() {
     }
   });
 
-  // Allow users to inspect their detected silhouette.
-  const viewButton = createButton("Show Outline Only");
-  viewButton.parent("visual-controls");
-  // Enable the outline preview once the camera is active.
-  viewButton.elt.disabled = true;
+  // DISPLAY MODE ------------------------------------
+
+  // Group the two display options together.
+  const displayToggle = createElement("fieldset");
+  displayToggle.parent("visual-controls");
+  displayToggle.elt.classList.add("display-toggle");
+
+  // Give the group a visible and accessible title.
+  const displayLabel = createElement("legend", "Display Mode");
+  displayLabel.parent(displayToggle);
+
+  // Create a container for the two options.
+  const toggleOptions = createDiv();
+  toggleOptions.parent(displayToggle);
+  toggleOptions.elt.classList.add("toggle-options");
+
+  // Create both options using a reusable function.
+  function createDisplayOption(name, value) {
+    // Create a clickable label.
+    const label = createElement("label");
+    label.parent(toggleOptions);
+
+    // Create a radio input so only one option can be selected.
+    const input = createElement("input");
+    input.parent(label);
+    input.attribute("type", "radio");
+    input.attribute("name", "display-mode");
+    input.attribute("value", value);
+
+    // Display the option's name.
+    const text = createSpan(name);
+    text.parent(label);
+
+    // Return the input so we can access it later.
+    return input;
+  }
+
+  // Create the two available display modes.
+  const trailsOption = createDisplayOption("Music Trails", "trails");
+
+  const outlineOption = createDisplayOption("Outline Only", "outline");
+
+  // Select music trails by default.
+  trailsOption.elt.checked = true;
+
+  // Disable the toggle until the camera starts.
+  displayToggle.elt.disabled = true;
+
   // Group the palette and custom colour controls together.
   createSettingsHeading("Colours");
   // Create the colour palette label.
@@ -239,7 +279,7 @@ function setup() {
 
   // Create a container for the custom colour pickers.
   // Button for opening the custom palette editor.
-  const customButton = createButton("Pick Your Own Colours");
+  const customButton = createButton("Create your own palette");
   customButton.parent("visual-controls");
   customButton.attribute("aria-expanded", "false");
 
@@ -262,7 +302,7 @@ function setup() {
     bass: "Low frequencies · deep, heavy sounds",
     mid: "Mid frequencies · vocals and instruments",
     treble: "High frequencies · bright, sharp sounds",
-    yellow: "accent colour for when lows and mids both sound strong",
+    yellow: "Accent colour for when lows and mids are strong together",
   };
 
   const colourPickers = {};
@@ -365,51 +405,6 @@ function setup() {
     selectedEchoProfile = echoSelect.value();
   });
 
-  // Create a label for the frequency arrangement dropdown.
-  const layerLabel = createElement("label", "Frequency Layer Order");
-
-  layerLabel.parent("visual-controls");
-  layerLabel.elt.classList.add("control-label");
-  layerLabel.elt.htmlFor = "layer-select";
-
-  // Create a dropdown for choosing the arrangement.
-  const layerSelect = createSelect();
-
-  layerSelect.parent("visual-controls");
-  layerSelect.elt.id = "layer-select";
-
-  // Automatically add every available layer preset.
-  for (const name of Object.keys(layerProfiles)) {
-    layerSelect.option(name);
-  }
-
-  // Display the default arrangement.
-  layerSelect.selected(selectedLayerProfile);
-
-  // Explain the currently selected arrangement.
-  const layerDescription = createP(
-    "Bass stays closest to the outline. High sounds extend outward.",
-  );
-
-  layerDescription.parent("visual-controls");
-  layerDescription.elt.classList.add("layer-description");
-
-  // Update the arrangement when the user changes the dropdown.
-  layerSelect.changed(() => {
-    selectedLayerProfile = layerSelect.value();
-
-    // Clear the previous arrangement immediately.
-    trails.length = 0;
-
-    // Update the explanation beneath the dropdown.
-    if (selectedLayerProfile === "Bass Inside") {
-      layerDescription.elt.textContent =
-        "Bass stays closest to the outline. High sounds extend outward.";
-    } else {
-      layerDescription.elt.textContent =
-        "High sounds stay closest to the outline. Bass extends outward.";
-    }
-  });
   // Show only the visual canvas in fullscreen. Press Esc to return.
   // Create a fullscreen icon inside the visual area.
   const fullscreenButton = createButton("⛶");
@@ -444,31 +439,29 @@ function setup() {
     fullscreenButton.attribute("title", label);
   });
 
-  // Switch between the silhouette preview and coloured music trails.
-  viewButton.elt.addEventListener("click", () => {
-    // Reverse the current display mode.
-    showOutlinePreview = !showOutlinePreview;
+  // DISPLAY MODE INTERACTION -------------------------
 
-    // Remove old trails when changing modes.
+  // Update the visualization when a display option changes.
+  displayToggle.elt.addEventListener("change", () => {
+    // Check whether Outline Only is selected.
+    showOutlinePreview = outlineOption.elt.checked;
+
+    // Clear previously generated trails when switching modes.
     trails.length = 0;
 
-    // Find the existing interface status message.
+    // Find the existing status message.
     const status = document.getElementById("experience-status");
 
     if (showOutlinePreview) {
-      // Show the plain white outline.
-      viewButton.html("Display Music Trails");
-
+      // Explain the white silhouette preview.
       status.textContent =
-        "Outline only. Check how the camera detects your movement.";
+        "Showing your live silhouette. Move to check camera tracking.";
     } else {
-      // Return to the audio-reactive visualisation.
-      viewButton.html("Show Outline Only");
-
+      // Explain how to activate the coloured trails.
       status.textContent =
         liveInput || !song.elt.paused
           ? "Music trails active. Move to the music."
-          : "Press Play to activate music trails.";
+          : "Press Play and move to create coloured trails.";
     }
   });
 
@@ -857,18 +850,14 @@ function addMark(band, now, strength = 1) {
   if (now - lastMarkAt[band] < gapMs) {
     return;
   }
-
-  // Get the selected frequency arrangement.
-  const layers = layerProfiles[selectedLayerProfile];
-
-  // Find the position assigned to this frequency.
-  const layer = layers[band];
-
-  // Increase the diameter by 10 pixels for each outer layer.
-  const diameter = 18 + layer * 10;
-
-  // Temporary horizontal positioning until Step 8 is complete.
-  const offsets = { bass: -6, mid: 0, treble: 6, yellow: 12 };
+  // Slightly separate the frequency colours so that
+  // simultaneous sounds remain individually visible.
+  const offsets = {
+    bass: -6,
+    mid: 0,
+    treble: 6,
+    yellow: 12,
+  };
 
   if (silhouette.video) {
     trails.push(

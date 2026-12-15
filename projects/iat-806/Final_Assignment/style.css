@@ -204,7 +204,6 @@ body {
 
 /* Supporting explanations. */
 .helper-text,
-.layer-description,
 .frequency-description {
   margin: 0;
   color: var(--secondary);
@@ -557,6 +556,117 @@ footer a:hover {
 @media (prefers-reduced-motion: reduce) {
   .control-strip button,
   .control-strip select {
+    transition: none;
+  }
+}
+/* ==========================================
+   DISPLAY MODE TOGGLE
+   ========================================== */
+
+/* Remove the default browser fieldset appearance. */
+.display-toggle {
+  margin: 6px 0 0;
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+
+/* Match the other settings labels. */
+.display-toggle legend {
+  margin-bottom: 8px;
+  padding: 0;
+
+  color: var(--secondary);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+/* Create a single container with two equal options. */
+.toggle-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+
+  gap: 4px;
+  padding: 4px;
+
+  background: #15171e;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+/* Make the entire option clickable. */
+.toggle-options label {
+  position: relative;
+  cursor: pointer;
+  min-width: 0;
+}
+
+/* Visually hide the default radio circles.
+   Keep them accessible to keyboard users. */
+.toggle-options input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+/* Appearance of an unselected option. */
+.toggle-options span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  min-height: 38px;
+  padding: 8px 6px;
+
+  border: 1px solid transparent;
+  border-radius: 4px;
+
+  color: var(--secondary);
+  background: transparent;
+
+  font-family: system-ui, sans-serif;
+  font-size: 0.85rem;
+  font-weight: 500;
+  text-align: center;
+
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    border-color 150ms ease;
+}
+
+/* Highlight the option currently selected. */
+.toggle-options input:checked + span {
+  background: var(--cyan);
+  color: #13232a;
+  font-weight: 600;
+}
+
+/* Highlight an available option when hovering. */
+.display-toggle:not(:disabled) label:hover input:not(:checked) + span {
+  background: #263b43;
+  color: var(--cyan);
+}
+
+/* Show keyboard focus. */
+.toggle-options input:focus-visible + span {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+
+/* Dim both options when the camera is inactive. */
+.display-toggle:disabled .toggle-options {
+  opacity: 0.4;
+}
+
+.display-toggle:disabled label {
+  cursor: not-allowed;
+}
+
+/* Respect reduced motion preferences. */
+@media (prefers-reduced-motion: reduce) {
+  .toggle-options span {
     transition: none;
   }
 }
