@@ -670,3 +670,29 @@ footer a:hover {
     transition: none;
   }
 }
+/* ==========================================
+   CAMERA PREVIEW
+   ========================================== */
+
+#camera-preview {
+  /* Keep the camera inside the visual settings panel. */
+  display: block;
+  width: 100%;
+
+  /* Maintain a landscape video format. */
+  aspect-ratio: 16 / 9;
+
+  /* Show the complete camera image without cropping. */
+  object-fit: contain;
+
+  /* Mirror the camera to match the silhouette's movement. */
+  transform: scaleX(-1);
+
+  /* Match the existing interface styling. */
+  background: #000;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+
+  /* Prevent accidental interactions with the video. */
+  pointer-events: none;
+}

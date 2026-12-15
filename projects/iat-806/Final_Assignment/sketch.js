@@ -162,10 +162,14 @@ function setup() {
 
     try {
       if (silhouette.video) {
-        // Stop the camera and clear the existing silhouette trails.
-        silhouette.stop();
-        trails.length = 0;
+        // Remove the camera preview from the settings panel.
+        silhouette.video.remove();
 
+        // Stop the webcam and segmentation model.
+        silhouette.stop();
+
+        // Clear any remaining silhouette trails.
+        trails.length = 0;
         // Update the camera button.
         cameraButton.html("Start Camera");
 
@@ -184,6 +188,18 @@ function setup() {
         status.textContent = "Starting camera. Please allow camera access.";
 
         await silhouette.start();
+
+        // Reuse the existing webcam video for the camera preview.
+        const cameraPreview = silhouette.video;
+
+        // Give the video an ID so we can style it in CSS.
+        cameraPreview.id = "camera-preview";
+
+        // Describe the preview for accessibility.
+        cameraPreview.setAttribute("aria-label", "Live camera preview");
+
+        // Place the preview directly below the camera button.
+        cameraButton.elt.after(cameraPreview);
 
         showOutlinePreview = false;
         trails.length = 0;
@@ -715,12 +731,7 @@ function draw() {
   ) {
     drawSilhouettePath(silhouette.path, [235, 245, 255], 0.9);
   }
-  // Temporary test: show the live camera in the bottom-right corner.
-  const cameraVideo = silhouette.video;
 
-  if (cameraVideo && cameraVideo.readyState >= 2) {
-    drawingContext.drawImage(cameraVideo, width - 180, height - 112, 160, 90);
-  }
   const audio = song.elt;
   const duration = audio.duration;
 
@@ -748,27 +759,6 @@ function draw() {
       mid: source.mid,
       treble: source.treble,
     };
-
-    // Display frequency levels using the currently selected colour palette.
-    const activePalette = palettes[selectedPalette];
-
-    push();
-    noStroke();
-    textSize(14);
-
-    // Bass frequency
-    fill(...activePalette.bass);
-    text("LOW: " + nf(levels.bass, 1, 1), 20, 30);
-
-    // Midrange frequency
-    fill(...activePalette.mid);
-    text("MID: " + nf(levels.mid, 1, 1), 20, 50);
-
-    // High frequency
-    fill(...activePalette.treble);
-    text("HIGH: " + nf(levels.treble, 1, 1), 20, 70);
-
-    pop();
 
     // Camera mode reacts automatically. Mouse mode reacts while you drag.
     const canMakeMark = silhouette.video
