@@ -130,37 +130,54 @@ function setup() {
   const cameraButton = createButton("Start Camera");
   cameraButton.parent("visual-controls");
 
-  cameraButton.mousePressed(async () => {
-    if (silhouette.video) {
-      silhouette.stop();
-      trails.length = 0;
-      cameraButton.html("Start Camera");
-      return;
-    }
+  cameraButton.elt.addEventListener("click", async () => {
+    const status = document.getElementById("experience-status");
 
+    // Temporarily disable the button while processing the request.
     cameraButton.elt.disabled = true;
-    cameraButton.html("Loading camera…");
 
     try {
-      // Start directly in the audio-reactive trail mode.
-      showOutlinePreview = false;
-      viewButton.html("Preview Outline");
+      if (silhouette.video) {
+        // Stop the camera and clear the existing silhouette trails.
+        silhouette.stop();
+        trails.length = 0;
 
-      document.getElementById("experience-status").textContent =
-        "Camera active. Play music and move to create trails.";
-      showOutlinePreview = true;
-      trails.length = 0;
-      cameraButton.html("Stop Camera");
+        cameraButton.html("Start Camera");
+        viewButton.elt.disabled = true;
+
+        status.textContent =
+          "Camera stopped. Drag on the canvas to test the visuals.";
+      } else {
+        // Start the webcam and load the segmentation model.
+        cameraButton.html("Loading Camera…");
+        status.textContent = "Starting camera. Please allow camera access.";
+
+        await silhouette.start();
+
+        showOutlinePreview = false;
+        trails.length = 0;
+
+        cameraButton.html("Stop Camera");
+        viewButton.elt.disabled = false;
+        viewButton.html("Preview Outline");
+
+        status.textContent =
+          "Camera active. Play music and move to create trails.";
+      }
     } catch (error) {
-      console.error("Could not start the camera:", error);
-      cameraButton.html("Retry Camera");
+      console.error("Camera error:", error);
+      cameraButton.html(silhouette.video ? "Stop Camera" : "Start Camera");
+      status.textContent = "Camera error: " + error.message;
     } finally {
       cameraButton.elt.disabled = false;
     }
   });
 
   const viewButton = createButton("Preview Outline");
-  viewButton.parent("visual-controls"); // Create the colour palette label.
+  viewButton.parent("visual-controls");
+  // Enable the outline preview once the camera is active.
+  viewButton.elt.disabled = true;
+  // Create the colour palette label.
   const paletteLabel = createElement("label", "Colour Palette");
   paletteLabel.parent("visual-controls");
   paletteLabel.elt.classList.add("control-label");
@@ -203,12 +220,37 @@ function setup() {
     selectedEchoProfile = echoSelect.value();
   });
   // Show only the visual canvas in fullscreen. Press Esc to return.
-  const fullscreenButton = createButton("Fullscreen");
-  fullscreenButton.parent("projection-controls");
-  fullscreenButton.mousePressed(() => {
-    canvas.elt.requestFullscreen().catch((error) => {
-      console.error("Could not enter fullscreen:", error);
-    });
+  // Create a fullscreen icon inside the visual area.
+  const fullscreenButton = createButton("⛶");
+  fullscreenButton.parent("sketch-holder");
+  fullscreenButton.elt.id = "fullscreen-button";
+  fullscreenButton.attribute("aria-label", "Enter fullscreen");
+  fullscreenButton.attribute("title", "Enter fullscreen");
+
+  const visualArea = document.getElementById("sketch-holder");
+
+  fullscreenButton.elt.addEventListener("click", async () => {
+    try {
+      // Enter or exit fullscreen using the browser's fullscreen API.
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else {
+        await visualArea.requestFullscreen();
+      }
+    } catch (error) {
+      console.error("Fullscreen error:", error);
+    }
+  });
+
+  // Update the icon when entering fullscreen or exiting with Esc.
+  document.addEventListener("fullscreenchange", () => {
+    const isFullscreen = document.fullscreenElement === visualArea;
+
+    fullscreenButton.html(isFullscreen ? "×" : "⛶");
+
+    const label = isFullscreen ? "Exit fullscreen" : "Enter fullscreen";
+    fullscreenButton.attribute("aria-label", label);
+    fullscreenButton.attribute("title", label);
   });
 
   viewButton.mousePressed(() => {
@@ -303,7 +345,10 @@ function draw() {
   // Update the camera even when the music is paused.
   silhouette.update(now, width, height);
 
-  if (showOutlinePreview && silhouette.path) {
+  if (
+    silhouette.path &&
+    (showOutlinePreview || (!liveInput && song.elt.paused))
+  ) {
     drawSilhouettePath(silhouette.path, [235, 245, 255], 0.9);
   }
   // Temporary test: show the live camera in the bottom-right corner.
