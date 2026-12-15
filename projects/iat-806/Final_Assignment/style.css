@@ -341,3 +341,65 @@ footer a:hover {
   height: 100% !important;
   object-fit: contain;
 }
+
+/* Arrange the four colour controls in a single row. */
+.colour-controls {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  flex-basis: 100%;
+  gap: 10px;
+  margin: 4px 0 12px;
+}
+
+.colour-picker-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.colour-picker-group label {
+  color: #a1b5bd;
+  font:
+    500 0.75rem system-ui,
+    sans-serif;
+  text-align: center;
+}
+
+/* Create dark, rounded colour swatches. */
+.colour-picker-group input[type="color"] {
+  appearance: none;
+  -webkit-appearance: none;
+
+  width: 100%;
+  height: 38px;
+  box-sizing: border-box;
+  padding: 4px;
+
+  background: #101a24;
+  border: 1px solid #28636a;
+  border-radius: 8px;
+
+  cursor: pointer;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.colour-picker-group input[type="color"]:hover {
+  border-color: #66f1ed;
+  box-shadow: 0 0 12px rgb(91 230 236 / 28%);
+}
+
+.colour-picker-group input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.colour-picker-group input[type="color"]::-webkit-color-swatch {
+  border: none;
+  border-radius: 4px;
+}
+
+.colour-picker-group input[type="color"]::-moz-color-swatch {
+  border: none;
+  border-radius: 4px;
+}

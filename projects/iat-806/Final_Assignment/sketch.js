@@ -7,7 +7,7 @@ const tracks = [
 
 // Each palette assigns one colour to each audio trigger.
 const palettes = {
-  "EQ Colours": {
+  RGB: {
     bass: [255, 79, 32],
     mid: [57, 255, 108],
     treble: [59, 145, 255],
@@ -65,7 +65,7 @@ const echoProfiles = {
   "Long Trails": { lifetime: 1.6, gap: 0.8 },
 };
 
-let selectedPalette = "EQ Colours";
+let selectedPalette = "RGB";
 let selectedEchoProfile = "Balanced Trails";
 
 const trailStyles = {
@@ -194,8 +194,56 @@ function setup() {
 
   paletteSelect.selected(selectedPalette);
 
+  // Create a container for the custom colour pickers.
+  const colourControls = createDiv();
+  colourControls.parent("visual-controls");
+  colourControls.elt.classList.add("colour-controls");
+
+  const colourLabels = {
+    bass: "Low",
+    mid: "Mid",
+    treble: "High",
+    yellow: "Accent",
+  };
+
+  const colourPickers = {};
+
+  // Create a colour picker for each frequency band.
+  for (const band of Object.keys(colourLabels)) {
+    const group = createDiv();
+    group.parent(colourControls);
+    group.elt.classList.add("colour-picker-group");
+
+    const label = createElement("label", colourLabels[band]);
+    label.parent(group);
+    label.elt.htmlFor = `colour-${band}`;
+
+    const picker = createColorPicker(color(...palettes[selectedPalette][band]));
+
+    picker.parent(group);
+    picker.elt.id = `colour-${band}`;
+
+    colourPickers[band] = picker;
+
+    // Update the selected palette whenever the user changes a colour.
+    picker.input(() => {
+      const selected = picker.color();
+
+      palettes[selectedPalette][band] = [
+        red(selected),
+        green(selected),
+        blue(selected),
+      ];
+    });
+  }
+
+  // Update all four pickers when switching between palettes.
   paletteSelect.changed(() => {
     selectedPalette = paletteSelect.value();
+
+    for (const band of Object.keys(colourPickers)) {
+      colourPickers[band].value(color(...palettes[selectedPalette][band]));
+    }
   });
   // Let the performer change the fade time and spacing of new trails.
   // Describe what the trail dropdown controls.
