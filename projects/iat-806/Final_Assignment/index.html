@@ -25,38 +25,33 @@
     <main class="ipulse">
       <header class="project-header">
         <h1>iPulse</h1>
+
         <p class="tagline">Audio-reactive motion visuals</p>
+
+        <p class="instructions">
+          Choose a track or connect a live audio input. Start your camera and
+          move to the music.
+        </p>
       </header>
 
+      <div id="sketch-holder"></div>
+
       <div class="control-strip">
-        <!-- Main visualization and audio player -->
-        <div class="performance-column">
-          <div id="sketch-holder"></div>
+        <section class="control-group">
+          <h2>Audio Source</h2>
+          <p>Play a local track or connect your DJ software.</p>
+          <div id="playback-controls"></div>
+        </section>
 
-          <section class="control-group">
-            <h2>Audio Player</h2>
-
-            <div id="transport-controls">
-              <div id="play-button-holder"></div>
-
-              <div id="track-info"></div>
-            </div>
-
-            <div id="playback-controls"></div>
-
-            <div id="live-controls"></div>
-          </section>
-        </div>
-
-        <!-- Visual settings beside the canvas -->
-        <section class="control-group visual-panel">
+        <section class="control-group">
           <h2>Visual Settings</h2>
+          <p>Choose how your motion appears on screen.</p>
           <div id="visual-controls"></div>
         </section>
       </div>
 
       <p id="experience-status" role="status">
-        Select a track and press play, then start your camera.
+        Select a track and press Play to get started.
       </p>
 
       <footer>
