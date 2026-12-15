@@ -1,10 +1,7 @@
-// Each name appears in the dropdown. Each file points to an MP3 in Audio/.
-// Organize track names by genre.
-// Default demo track.
+// Preloaded demo track.
 const tracks = [
   {
-    genre: "Techno",
-    name: "UFO95 - Feed Manipulation",
+    name: "UFO95 - Feed Manipulation (Demo Track)",
     file: "Audio/test-track.mp3",
   },
 ];
@@ -373,6 +370,37 @@ function setup() {
   trackSelect.elt.id = "track-select";
   trackSelect.option(tracks[0].name, tracks[0].file);
 
+  // Create the current track display.
+  const nowPlaying = createP("");
+  nowPlaying.parent("playback-controls");
+  nowPlaying.elt.classList.add("now-playing");
+  nowPlaying.attribute("role", "status");
+
+  // Update the displayed track name and playback status.
+  function updateNowPlaying() {
+    const trackName =
+      trackSelect.elt.selectedOptions[0]?.textContent || "Unknown Track";
+
+    if (liveInput) {
+      nowPlaying.elt.textContent = "Now Playing: Live Audio";
+    } else if (song.elt.ended) {
+      nowPlaying.elt.textContent = "Finished: " + trackName;
+    } else if (song.elt.paused) {
+      nowPlaying.elt.textContent = "Ready to Play: " + trackName;
+    } else {
+      nowPlaying.elt.textContent = "Now Playing: " + trackName;
+    }
+  }
+
+  // Update the display when the track or playback state changes.
+  trackSelect.elt.addEventListener("change", updateNowPlaying);
+  song.elt.addEventListener("play", updateNowPlaying);
+  song.elt.addEventListener("pause", updateNowPlaying);
+  song.elt.addEventListener("ended", updateNowPlaying);
+
+  // Display the demo track name when the page first loads.
+  updateNowPlaying();
+
   // Create a group for the user's music.
   const myMusic = document.createElement("optgroup");
   myMusic.label = "My Music";
@@ -518,6 +546,7 @@ function setup() {
     } finally {
       playButton.elt.disabled = Boolean(liveInput);
       progressSlider.elt.disabled = Boolean(liveInput);
+      updateNowPlaying();
       liveButton.elt.disabled = false;
     }
   });
