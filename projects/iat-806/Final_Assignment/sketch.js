@@ -182,7 +182,7 @@ function setup() {
         showOutlinePreview = false;
 
         status.textContent =
-          "Camera stopped. Click and drag on the canvas to test the visuals.";
+          "Camera stopped. Play music, then click + drag your mouse on the canvas to test the visuals.";
       } else {
         // Start the webcam and load the segmentation model.
         cameraButton.html("Loading Camera…");
@@ -296,12 +296,6 @@ function setup() {
 
   paletteSelect.selected(selectedPalette);
 
-  // Create a container for the custom colour pickers.
-  // Button for opening the custom palette editor.
-  const customButton = createButton("Create your own palette");
-  customButton.parent("visual-controls");
-  customButton.attribute("aria-expanded", "false");
-
   // Container holding the four custom colour pickers.
   const colourControls = createDiv();
   colourControls.parent("visual-controls");
@@ -369,38 +363,33 @@ function setup() {
     });
   }
 
-  // Open or close the custom palette editor.
-  function showCustomControls(visible) {
-    colourControls.elt.hidden = !visible;
-    customButton.html(
-      visible ? "Hide Colour Editor" : "Create Your Own Colour Palette",
-    );
-    customButton.attribute("aria-expanded", String(visible));
+  // CUSTOM PALETTE EDITOR ---------------------------
 
-    if (visible) {
+  // Update the palette and automatically show or hide the editor.
+  function updatePalette() {
+    // Get the currently selected palette from the dropdown.
+    selectedPalette = paletteSelect.value();
+
+    // Check whether the user selected Custom.
+    const isCustom = selectedPalette === "Custom";
+
+    // Show the colour editor only when Custom is selected.
+    colourControls.elt.hidden = !isCustom;
+
+    // Restore the user's previously selected custom colours.
+    if (isCustom) {
       for (const band of Object.keys(colourPickers)) {
         colourPickers[band].elt.value = toHex(palettes.Custom[band]);
       }
     }
   }
 
-  // Select the Custom palette when the editor opens.
-  customButton.mousePressed(() => {
-    const opening = colourControls.elt.hidden;
+  // Update the editor whenever the dropdown selection changes.
+  paletteSelect.changed(updatePalette);
 
-    if (opening) {
-      selectedPalette = "Custom";
-      paletteSelect.selected("Custom");
-    }
+  // Set the correct visibility when the page first loads.
+  updatePalette();
 
-    showCustomControls(opening);
-  });
-
-  // Handle changes to the main palette dropdown.
-  paletteSelect.changed(() => {
-    selectedPalette = paletteSelect.value();
-    showCustomControls(selectedPalette === "Custom");
-  });
   // Let the performer change the fade time and spacing of new trails.
   // Describe what the trail dropdown controls.
   // Create the trail behaviour label.
@@ -905,4 +894,92 @@ function seekMusic() {
 
   previousLevels = null;
   song.elt.currentTime = (progressSlider.value() / 1000) * duration;
+}
+
+// USER INSTRUCTIONS --------------------------------
+
+// Remember the current camera state.
+let cameraState = "initial";
+
+// Update the instructions based on the current interaction.
+function updateInstructions() {
+  // Find the instruction container in index.html.
+  const status = document.getElementById("experience-status");
+
+  // Check whether the local music is playing.
+  const musicPlaying = !song.elt.paused && !song.elt.ended;
+
+  // Check whether the camera is active.
+  const cameraActive = Boolean(silhouette.video);
+
+  // Keep camera errors visible until the user tries again.
+  if (cameraState === "error") {
+    return;
+  }
+
+  // CAMERA LOADING ---------------------------------
+
+  if (cameraState === "loading") {
+    status.textContent = "Starting camera. Please allow camera access.";
+
+    return;
+  }
+
+  // OUTLINE PREVIEW --------------------------------
+
+  if (cameraActive && showOutlinePreview) {
+    status.textContent = "Move to preview your silhouette.";
+
+    return;
+  }
+
+  // LIVE AUDIO -------------------------------------
+
+  if (liveInput) {
+    status.textContent = cameraActive
+      ? "Play music from your audio source and dance to the music!"
+      : "Play music from your audio source and click + drag across the canvas.";
+
+    return;
+  }
+
+  // CAMERA AND MUSIC -------------------------------
+
+  if (cameraActive && musicPlaying) {
+    status.textContent = "Dance to the music!";
+
+    return;
+  }
+
+  // CAMERA ACTIVE WITHOUT MUSIC --------------------
+
+  if (cameraActive) {
+    status.textContent =
+      "Press Play and move to see your silhouette react to the music.";
+
+    return;
+  }
+
+  // CAMERA STOPPED ---------------------------------
+
+  if (cameraState === "stopped") {
+    status.textContent = musicPlaying
+      ? "Camera stopped. Click + drag across the canvas to continue."
+      : "Camera stopped. Press Play and click + drag across the canvas.";
+
+    return;
+  }
+
+  // MUSIC PLAYING WITHOUT CAMERA -------------------
+
+  if (musicPlaying) {
+    status.textContent = "Click + drag across the canvas to create trails.";
+
+    return;
+  }
+
+  // INITIAL INSTRUCTIONS ---------------------------
+
+  status.textContent =
+    "Press Play and click + drag across the canvas, or start your camera.";
 }
