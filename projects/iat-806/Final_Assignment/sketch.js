@@ -322,57 +322,41 @@ function draw() {
 }
 
 function drawAudioMarks(levels, now) {
-  const bass = trailStyles.bass;
-  const mid = trailStyles.mid;
-  const treble = trailStyles.treble;
-  const yellow = trailStyles.yellow;
+  // Convert measured frequency levels into intensities between 0 and 1.
+  const bassStrength = constrain(map(levels.bass, 35, 200, 0, 1), 0, 1);
+  const midStrength = constrain(map(levels.mid, 24, 200, 0, 1), 0, 1);
+  const trebleStrength = constrain(map(levels.treble, 10, 200, 0, 1), 0, 1);
 
-  const bassHit =
-    levels.bass >= bass.minimum &&
-    levels.bass - previousLevels.bass >= bass.rise;
-
-  const midHit =
-    levels.mid >= mid.minimum && levels.mid - previousLevels.mid >= mid.rise;
-
-  const trebleHit =
-    (!liveInput && analyzer.trebleHit === true) ||
-    (levels.treble >= treble.minimum &&
-      levels.treble - previousLevels.treble >= treble.rise);
-
-  if (bassHit) {
-    addMark("bass", now);
+  // Each frequency band can independently produce an outline.
+  if (bassStrength > 0.15) {
+    addMark("bass", now, bassStrength);
   }
 
-  // Let sustained mids leave a stroke while the mouse moves.
-  const mouseMoved = dist(mouseX, mouseY, pmouseX, pmouseY) >= 1;
-  if (
-    midHit ||
-    (levels.mid >= mid.minimum && (silhouette.video || mouseMoved))
-  ) {
-    addMark("mid", now);
+  if (midStrength > 0.15) {
+    addMark("mid", now, midStrength);
   }
 
-  if (trebleHit) {
-    addMark("treble", now);
+  if (trebleStrength > 0.15) {
+    addMark("treble", now, trebleStrength);
   }
 
-  if (
-    (bassHit || midHit) &&
-    levels.bass >= yellow.bassMinimum &&
-    levels.mid >= yellow.midMinimum
-  ) {
-    addMark("yellow", now);
+  // Yellow represents simultaneous strong bass and mids.
+  if (bassStrength > 0.65 && midStrength > 0.65) {
+    addMark("yellow", now, Math.min(bassStrength, midStrength));
   }
 }
 
-function addMark(band, now) {
+function addMark(band, now, strength = 1) {
   const baseStyle = trailStyles[band];
   const profile = echoProfiles[selectedEchoProfile];
 
   // Combine the band's settings with the selected palette and echo behaviour.
   const style = {
     ...baseStyle,
-    rgb: palettes[selectedPalette][band],
+    // Use the selected palette and adjust brightness using frequency strength.
+    rgb: palettes[selectedPalette][band].map(
+      (channel) => channel * lerp(0.25, 1, strength),
+    ),
     lifetimeMs: baseStyle.lifetimeMs * profile.lifetime,
     gapMs: baseStyle.gapMs * profile.gap,
   };
