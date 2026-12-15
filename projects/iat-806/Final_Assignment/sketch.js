@@ -195,10 +195,18 @@ function setup() {
   paletteSelect.selected(selectedPalette);
 
   // Create a container for the custom colour pickers.
+  // Button for opening the custom palette editor.
+  const customButton = createButton("Pick Your Own Colours");
+  customButton.parent("visual-controls");
+  customButton.attribute("aria-expanded", "false");
+
+  // Container holding the four custom colour pickers.
   const colourControls = createDiv();
   colourControls.parent("visual-controls");
   colourControls.elt.classList.add("colour-controls");
+  colourControls.elt.hidden = true;
 
+  // Labels for each frequency band.
   const colourLabels = {
     bass: "Low",
     mid: "Mid",
@@ -208,7 +216,17 @@ function setup() {
 
   const colourPickers = {};
 
-  // Create a colour picker for each frequency band.
+  // Convert an RGB array into a hexadecimal colour for the picker.
+  function toHex(rgb) {
+    return (
+      "#" +
+      rgb
+        .map((value) => Math.round(value).toString(16).padStart(2, "0"))
+        .join("")
+    );
+  }
+
+  // Create one colour picker for each frequency band.
   for (const band of Object.keys(colourLabels)) {
     const group = createDiv();
     group.parent(colourControls);
@@ -218,32 +236,50 @@ function setup() {
     label.parent(group);
     label.elt.htmlFor = `colour-${band}`;
 
-    const picker = createColorPicker(color(...palettes[selectedPalette][band]));
+    const picker = createColorPicker(toHex(palettes.Custom[band]));
 
     picker.parent(group);
     picker.elt.id = `colour-${band}`;
 
     colourPickers[band] = picker;
 
-    // Update the selected palette whenever the user changes a colour.
+    // Save the user's selected colour to the Custom palette.
     picker.input(() => {
-      const selected = picker.color();
+      const chosen = picker.color();
 
-      palettes[selectedPalette][band] = [
-        red(selected),
-        green(selected),
-        blue(selected),
-      ];
+      palettes.Custom[band] = [red(chosen), green(chosen), blue(chosen)];
     });
   }
 
-  // Update all four pickers when switching between palettes.
+  // Open or close the custom palette editor.
+  function showCustomControls(visible) {
+    colourControls.elt.hidden = !visible;
+    customButton.html(visible ? "Hide Colour Editor" : "Pick Your Own Colours");
+    customButton.attribute("aria-expanded", String(visible));
+
+    if (visible) {
+      for (const band of Object.keys(colourPickers)) {
+        colourPickers[band].elt.value = toHex(palettes.Custom[band]);
+      }
+    }
+  }
+
+  // Select the Custom palette when the editor opens.
+  customButton.mousePressed(() => {
+    const opening = colourControls.elt.hidden;
+
+    if (opening) {
+      selectedPalette = "Custom";
+      paletteSelect.selected("Custom");
+    }
+
+    showCustomControls(opening);
+  });
+
+  // Handle changes to the main palette dropdown.
   paletteSelect.changed(() => {
     selectedPalette = paletteSelect.value();
-
-    for (const band of Object.keys(colourPickers)) {
-      colourPickers[band].value(color(...palettes[selectedPalette][band]));
-    }
+    showCustomControls(selectedPalette === "Custom");
   });
   // Let the performer change the fade time and spacing of new trails.
   // Describe what the trail dropdown controls.
