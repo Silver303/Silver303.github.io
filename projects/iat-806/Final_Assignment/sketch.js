@@ -14,6 +14,13 @@ const palettes = {
     yellow: [255, 221, 60],
   },
 
+  Custom: {
+    bass: [255, 79, 32],
+    mid: [57, 255, 108],
+    treble: [59, 145, 255],
+    yellow: [255, 221, 60],
+  },
+
   Ultraviolet: {
     bass: [255, 66, 150],
     mid: [165, 104, 255],
@@ -22,17 +29,17 @@ const palettes = {
   },
 
   "Acid Rave": {
-    bass: [255, 45, 90],
-    mid: [190, 255, 0],
-    treble: [0, 255, 220],
-    yellow: [255, 255, 100],
+    bass: [252, 3, 161],
+    mid: [255, 234, 0],
+    treble: [87, 227, 255],
+    yellow: [255, 110, 0],
   },
 
   "Deep Ocean": {
-    bass: [65, 80, 255],
-    mid: [0, 190, 180],
-    treble: [100, 240, 255],
-    yellow: [170, 255, 230],
+    bass: [15, 64, 125], // Deep ocean blue
+    mid: [22, 145, 195], // Ocean blue
+    treble: [158, 240, 255], // Illuminated surface
+    yellow: [55, 200, 235], // Turquoise light rays
   },
 
   Infrared: {
