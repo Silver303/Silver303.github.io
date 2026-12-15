@@ -282,6 +282,21 @@ function draw() {
       treble: source.treble,
     };
 
+    // Temporarily display the measured frequency levels.
+    push();
+    noStroke();
+    textSize(14);
+
+    fill(255, 79, 32);
+    text("LOW: " + nf(levels.bass, 1, 1), 20, 30);
+
+    fill(57, 255, 108);
+    text("MID: " + nf(levels.mid, 1, 1), 20, 50);
+
+    fill(59, 145, 255);
+    text("HIGH: " + nf(levels.treble, 1, 1), 20, 70);
+    pop();
+
     // Camera mode reacts automatically. Mouse mode reacts while you drag.
     const canMakeMark = silhouette.video
       ? !showOutlinePreview && Boolean(silhouette.path)
