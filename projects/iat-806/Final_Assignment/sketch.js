@@ -49,7 +49,7 @@ const palettes = {
     yellow: [255, 235, 180],
   },
 
-  "Ice & Chrome": {
+  Icy: {
     bass: [100, 130, 255],
     mid: [190, 215, 240],
     treble: [130, 255, 255],
@@ -182,7 +182,7 @@ function setup() {
         showOutlinePreview = false;
 
         status.textContent =
-          "Camera stopped. Drag on the canvas to test the visuals.";
+          "Camera stopped. Click and drag on the canvas to test the visuals.";
       } else {
         // Start the webcam and load the segmentation model.
         cameraButton.html("Loading Camera…");
@@ -216,7 +216,7 @@ function setup() {
         showOutlinePreview = false;
 
         status.textContent =
-          "Camera active. Play music and move to create trails.";
+          "Camera enabled and active. Play music and dance to see your silhouette in motion!";
       }
     } catch (error) {
       console.error("Camera error:", error);
@@ -372,7 +372,9 @@ function setup() {
   // Open or close the custom palette editor.
   function showCustomControls(visible) {
     colourControls.elt.hidden = !visible;
-    customButton.html(visible ? "Hide Colour Editor" : "Pick Your Own Colours");
+    customButton.html(
+      visible ? "Hide Colour Editor" : "Create Your Own Colour Palette",
+    );
     customButton.attribute("aria-expanded", String(visible));
 
     if (visible) {
@@ -517,19 +519,18 @@ function setup() {
   nowPlaying.elt.classList.add("now-playing");
   nowPlaying.attribute("role", "status");
 
-  // Update the displayed track name and playback status.
+  // Display the selected track name or live audio connection.
   function updateNowPlaying() {
+    // Retrieve the name of the demo or uploaded track.
     const trackName =
       trackSelect.elt.selectedOptions[0]?.textContent || "Unknown Track";
 
+    // Keep the track title consistent during playback and pause.
     if (liveInput) {
-      nowPlaying.elt.textContent = "Now Playing: Live Audio";
-    } else if (song.elt.ended) {
-      nowPlaying.elt.textContent = "Finished: " + trackName;
-    } else if (song.elt.paused) {
-      nowPlaying.elt.textContent = "Ready to Play: " + trackName;
+      nowPlaying.elt.textContent = "Live Audio Connected";
     } else {
-      nowPlaying.elt.textContent = "Now Playing: " + trackName;
+      // Hide the demo label in the player while keeping it in the library.
+      nowPlaying.elt.textContent = trackName.replace(" (Demo Track)", "");
     }
   }
 
