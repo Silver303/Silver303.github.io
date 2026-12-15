@@ -2,62 +2,100 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
     <title>iPulse</title>
+
+    <!-- Load the interface styling. -->
     <link rel="stylesheet" href="style.css" />
 
-    <!-- Load p5.js and the project classes. -->
+    <!-- Load p5.js. -->
     <script
       defer
       src="https://cdn.jsdelivr.net/npm/p5@2.3.3/lib/p5.min.js"
     ></script>
+
+    <!-- Load the audio and visualization classes. -->
     <script defer src="Audio/AudioAnalyzer.js"></script>
     <script defer src="Audio/LiveAudio.js"></script>
     <script defer src="Visual/trail.js"></script>
     <script defer src="Visual/silhouette.js"></script>
+
+    <!-- Load the main sketch last. -->
     <script defer src="sketch.js"></script>
   </head>
 
   <body>
     <main class="ipulse">
-      <!-- Header and audio source selection -->
+      <!-- Project heading. -->
       <header class="project-header">
         <h1>iPulse</h1>
 
         <p class="tagline">Audio-reactive motion visuals</p>
 
         <p class="instructions">
-          Choose a track or connect a live audio input. Start your camera and
-          move to the music.
+          Play a track, start your camera and move to the music.
         </p>
       </header>
 
-      <div id="sketch-holder"></div>
+      <!-- Main two-column interface. -->
+      <div class="workspace">
+        <!-- LEFT: visualization and audio player. -->
+        <div class="performance-area">
+          <!-- The p5.js canvas appears here. -->
+          <div id="sketch-holder"></div>
 
-      <div class="control-strip">
-        <section class="control-group">
-          <h2>Audio Source</h2>
-          <p>Play a local track or connect your DJ software.</p>
-          <div id="playback-controls"></div>
-        </section>
+          <!-- Music player. -->
+          <section class="control-strip audio-panel">
+            <h2>Audio Player</h2>
 
-        <section class="control-group">
+            <!-- Playback button, track name and timeline. -->
+            <div class="player-row">
+              <div id="play-control"></div>
+
+              <div class="track-information">
+                <div id="track-information"></div>
+                <div id="seek-control"></div>
+              </div>
+            </div>
+
+            <!-- Track selection and file uploads. -->
+            <div id="playback-controls"></div>
+
+            <!-- Live DJ software input. -->
+            <div class="live-section">
+              <h3>Live Audio Input</h3>
+
+              <p class="helper-text">
+                Connect rekordbox or another audio source.
+              </p>
+
+              <div id="live-controls"></div>
+            </div>
+          </section>
+        </div>
+
+        <!-- RIGHT: camera and visual settings. -->
+        <aside class="control-strip visual-panel">
           <h2>Visual Settings</h2>
-          <p>Choose how your motion appears on screen.</p>
+
+          <!-- Your existing JavaScript creates these controls. -->
           <div id="visual-controls"></div>
-        </section>
+
+          <!-- Camera feedback and instructions. -->
+          <p id="experience-status" role="status">
+            Start your camera or drag on the canvas.
+          </p>
+        </aside>
       </div>
 
-      <p id="experience-status" role="status">
-        Select a track and press Play to get started.
-      </p>
-
+      <!-- Project source code. -->
       <footer>
         <a
           href="https://github.com/Silver303/Silver303.github.io/tree/main/projects/iat-806/Final_Assignment"
         >
-          View Code on GitHub
+          View the code on GitHub
         </a>
       </footer>
     </main>

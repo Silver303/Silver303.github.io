@@ -127,12 +127,45 @@ const lastMarkAt = {
 
 let silhouette;
 let showOutlinePreview = true;
+// Define how frequency colours are arranged in each trail.
+const layerProfiles = {
+  "Bass Inside": {
+    bass: 0,
+    mid: 1,
+    yellow: 2,
+    treble: 3,
+  },
+
+  "Bass Outside": {
+    treble: 0,
+    yellow: 1,
+    mid: 2,
+    bass: 3,
+  },
+};
+
+// Start with low frequencies closest to the body.
+let selectedLayerProfile = "Bass Inside";
 
 function setup() {
   const canvas = createCanvas(800, 500);
   canvas.parent("sketch-holder");
 
   silhouette = new Silhouette();
+  // Create reusable headings for the visual settings panel.
+  function createSettingsHeading(title) {
+    // Create a heading using an HTML h3 element.
+    const heading = createElement("h3", title);
+
+    // Place it inside the visual settings panel.
+    heading.parent("visual-controls");
+
+    // Apply the heading style defined in style.css.
+    heading.elt.classList.add("settings-heading");
+  }
+
+  // Introduce the camera controls.
+  createSettingsHeading("Motion Input");
 
   const cameraButton = createButton("Start Camera");
   cameraButton.parent("visual-controls");
@@ -166,8 +199,8 @@ function setup() {
 
         cameraButton.html("Stop Camera");
         viewButton.elt.disabled = false;
-        viewButton.html("Preview Outline");
-
+        // The camera starts in music-reactive trail mode.
+        viewButton.html("Show Outline Only");
         status.textContent =
           "Camera active. Play music and move to create trails.";
       }
@@ -180,10 +213,13 @@ function setup() {
     }
   });
 
-  const viewButton = createButton("Preview Outline");
+  // Allow users to inspect their detected silhouette.
+  const viewButton = createButton("Show Outline Only");
   viewButton.parent("visual-controls");
   // Enable the outline preview once the camera is active.
   viewButton.elt.disabled = true;
+  // Group the palette and custom colour controls together.
+  createSettingsHeading("Colours");
   // Create the colour palette label.
   const paletteLabel = createElement("label", "Colour Palette");
   paletteLabel.parent("visual-controls");
@@ -213,12 +249,20 @@ function setup() {
   colourControls.elt.classList.add("colour-controls");
   colourControls.elt.hidden = true;
 
-  // Labels for each frequency band.
+  // Explain each frequency range using familiar musical sounds.
   const colourLabels = {
-    bass: "Low",
-    mid: "Mid",
-    treble: "High",
-    yellow: "Accent",
+    bass: "Bass & Kick Drums",
+    mid: "Vocals & Melodies",
+    treble: "Hi-Hats & Cymbals",
+    yellow: "Bass + Mid Accent",
+  };
+
+  // Provide additional context for users unfamiliar with EQ.
+  const colourDescriptions = {
+    bass: "Low frequencies · deep, heavy sounds",
+    mid: "Mid frequencies · vocals and instruments",
+    treble: "High frequencies · bright, sharp sounds",
+    yellow: "accent colour for when lows and mids both sound strong",
   };
 
   const colourPickers = {};
@@ -241,6 +285,14 @@ function setup() {
 
     const label = createElement("label", colourLabels[band]);
     label.parent(group);
+    // Explain which sounds influence this colour.
+    const description = createP(colourDescriptions[band]);
+
+    // Place the explanation inside the corresponding colour group.
+    description.parent(group);
+
+    // Apply a quieter text style.
+    description.elt.classList.add("frequency-description");
     label.elt.htmlFor = `colour-${band}`;
 
     const picker = createColorPicker(toHex(palettes.Custom[band]));
@@ -291,6 +343,8 @@ function setup() {
   // Let the performer change the fade time and spacing of new trails.
   // Describe what the trail dropdown controls.
   // Create the trail behaviour label.
+  // Group the controls that affect how trails appear and fade.
+  createSettingsHeading("Trails");
   const trailLabel = createElement("label", "Trail Behaviour");
   trailLabel.parent("visual-controls");
   trailLabel.elt.classList.add("control-label");
@@ -309,6 +363,52 @@ function setup() {
 
   echoSelect.changed(() => {
     selectedEchoProfile = echoSelect.value();
+  });
+
+  // Create a label for the frequency arrangement dropdown.
+  const layerLabel = createElement("label", "Frequency Layer Order");
+
+  layerLabel.parent("visual-controls");
+  layerLabel.elt.classList.add("control-label");
+  layerLabel.elt.htmlFor = "layer-select";
+
+  // Create a dropdown for choosing the arrangement.
+  const layerSelect = createSelect();
+
+  layerSelect.parent("visual-controls");
+  layerSelect.elt.id = "layer-select";
+
+  // Automatically add every available layer preset.
+  for (const name of Object.keys(layerProfiles)) {
+    layerSelect.option(name);
+  }
+
+  // Display the default arrangement.
+  layerSelect.selected(selectedLayerProfile);
+
+  // Explain the currently selected arrangement.
+  const layerDescription = createP(
+    "Bass stays closest to the outline. High sounds extend outward.",
+  );
+
+  layerDescription.parent("visual-controls");
+  layerDescription.elt.classList.add("layer-description");
+
+  // Update the arrangement when the user changes the dropdown.
+  layerSelect.changed(() => {
+    selectedLayerProfile = layerSelect.value();
+
+    // Clear the previous arrangement immediately.
+    trails.length = 0;
+
+    // Update the explanation beneath the dropdown.
+    if (selectedLayerProfile === "Bass Inside") {
+      layerDescription.elt.textContent =
+        "Bass stays closest to the outline. High sounds extend outward.";
+    } else {
+      layerDescription.elt.textContent =
+        "High sounds stay closest to the outline. Bass extends outward.";
+    }
   });
   // Show only the visual canvas in fullscreen. Press Esc to return.
   // Create a fullscreen icon inside the visual area.
@@ -344,12 +444,32 @@ function setup() {
     fullscreenButton.attribute("title", label);
   });
 
-  viewButton.mousePressed(() => {
-    // Switch between the live outline and music-responsive trails.
+  // Switch between the silhouette preview and coloured music trails.
+  viewButton.elt.addEventListener("click", () => {
+    // Reverse the current display mode.
     showOutlinePreview = !showOutlinePreview;
+
+    // Remove old trails when changing modes.
     trails.length = 0;
 
-    viewButton.html(showOutlinePreview ? "Show Trails" : "Preview Outline");
+    // Find the existing interface status message.
+    const status = document.getElementById("experience-status");
+
+    if (showOutlinePreview) {
+      // Show the plain white outline.
+      viewButton.html("Display Music Trails");
+
+      status.textContent =
+        "Outline only. Check how the camera detects your movement.";
+    } else {
+      // Return to the audio-reactive visualisation.
+      viewButton.html("Show Outline Only");
+
+      status.textContent =
+        liveInput || !song.elt.paused
+          ? "Music trails active. Move to the music."
+          : "Press Play to activate music trails.";
+    }
   });
 
   // Use one audio element for every track so the analyzer stays connected.
@@ -372,7 +492,8 @@ function setup() {
 
   // Create the current track display.
   const nowPlaying = createP("");
-  nowPlaying.parent("playback-controls");
+  // Display the track information beside the play button.
+  nowPlaying.parent("track-information");
   nowPlaying.elt.classList.add("now-playing");
   nowPlaying.attribute("role", "status");
 
@@ -504,16 +625,46 @@ function setup() {
 
     addAudioFiles(event.dataTransfer.files);
   });
+  // Create a single play and pause icon button.
+  const playButton = createButton("▶");
 
-  const playButton = createButton("Play / Pause");
-  playButton.parent("playback-controls");
-  playButton.mousePressed(toggleMusic);
+  // Position it beside the track information.
+  playButton.parent("play-control");
+
+  // Apply the primary playback button styling.
+  playButton.elt.id = "play-button";
+
+  // Describe the button for screen readers.
+  playButton.attribute("aria-label", "Play");
+
+  // Use the existing music playback function.
+  playButton.elt.addEventListener("click", toggleMusic);
+
+  // Change the icon when the audio starts or stops.
+  function updatePlayIcon() {
+    const playing = !song.elt.paused && !song.elt.ended;
+
+    playButton.html(playing ? "❚❚" : "▶");
+
+    const action = playing ? "Pause" : "Play";
+
+    playButton.attribute("aria-label", action);
+    playButton.attribute("title", action);
+  }
+
+  // Keep the icon synchronized with actual playback.
+  song.elt.addEventListener("play", updatePlayIcon);
+  song.elt.addEventListener("pause", updatePlayIcon);
+  song.elt.addEventListener("ended", updatePlayIcon);
+
+  // Set the initial icon.
+  updatePlayIcon();
   const liveButton = createButton("Start Live Input");
-  liveButton.parent("playback-controls");
-
+  // Place the live input button in its dedicated section.
+  liveButton.parent("live-controls");
   // Show input errors next to the button.
   const liveStatus = createSpan("");
-  liveStatus.parent("playback-controls");
+  liveStatus.parent("live-controls");
   liveStatus.attribute("role", "status");
 
   liveButton.elt.addEventListener("click", async () => {
@@ -552,7 +703,8 @@ function setup() {
   });
 
   progressSlider = createSlider(0, 1000, 0, 1);
-  progressSlider.parent("playback-controls");
+  // Position the timeline underneath the track title.
+  progressSlider.parent("seek-control");
   progressSlider.attribute("aria-label", "Track position");
   progressSlider.elt.addEventListener("change", seekMusic);
 }
@@ -706,7 +858,16 @@ function addMark(band, now, strength = 1) {
     return;
   }
 
-  // Offset simultaneous outlines slightly so each colour stays visible.
+  // Get the selected frequency arrangement.
+  const layers = layerProfiles[selectedLayerProfile];
+
+  // Find the position assigned to this frequency.
+  const layer = layers[band];
+
+  // Increase the diameter by 10 pixels for each outer layer.
+  const diameter = 18 + layer * 10;
+
+  // Temporary horizontal positioning until Step 8 is complete.
   const offsets = { bass: -6, mid: 0, treble: 6, yellow: 12 };
 
   if (silhouette.video) {
