@@ -711,3 +711,74 @@ footer a:hover {
   /* Prevent accidental interactions with the video. */
   pointer-events: none;
 }
+
+/* ==========================================
+   UPLOADED VIDEO PREVIEW
+   ========================================== */
+
+/* Match the existing camera preview styling. */
+#uploaded-video {
+  display: block;
+
+  /* Fit inside the visual settings panel. */
+  width: 100%;
+  max-width: 100%;
+
+  /* Keep a consistent preview size. */
+  aspect-ratio: 16 / 9;
+
+  /* Preserve the video's original proportions. */
+  object-fit: contain;
+
+  /* Match the existing iPulse interface. */
+  background: #000;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+/* Hide the preview when no video is loaded. */
+#uploaded-video[hidden] {
+  display: none;
+}
+
+/* Style the upload button. */
+#upload-video-button {
+  border-style: dashed;
+}
+
+/* Display the filename or video feedback. */
+.video-status {
+  margin: 0;
+
+  color: var(--secondary);
+  font-size: 0.8rem;
+  line-height: 1.4;
+
+  /* Prevent long filenames from stretching the panel. */
+  overflow-wrap: anywhere;
+}
+
+/* Remove empty spaces when there is no message. */
+.video-status:empty {
+  display: none;
+}
+
+/* Make the remove action visually secondary. */
+#remove-video-button {
+  background: transparent;
+  color: var(--secondary);
+  font-size: 0.8rem;
+  min-height: 34px;
+}
+
+/* Highlight the remove action on hover. */
+#remove-video-button:hover {
+  color: #ff64c6;
+  border-color: #ff64c6;
+  background: transparent;
+}
+
+/* Hide the remove button when no video exists. */
+#remove-video-button[hidden] {
+  display: none;
+}

@@ -130,12 +130,17 @@ let silhouette;
 // True displays only the white silhouette.
 // False displays coloured music trails.
 let showOutlinePreview = false;
+// Store the uploaded video and its playback controls.
+let videoInput;
 
 function setup() {
   const canvas = createCanvas(800, 500);
   canvas.parent("sketch-holder");
 
   silhouette = new Silhouette();
+  // Create an object to manage prerecorded videos.
+  videoInput = new VideoInput();
+
   // Create reusable headings for the visual settings panel.
   function createSettingsHeading(title) {
     // Create a heading using an HTML h3 element.
@@ -225,6 +230,146 @@ function setup() {
     } finally {
       cameraButton.elt.disabled = false;
     }
+  });
+
+  // VIDEO UPLOAD ------------------------------------
+
+  // Create a hidden file selection input.
+  const videoFileInput = createElement("input");
+
+  // Place it inside the visual settings panel.
+  videoFileInput.parent("visual-controls");
+
+  // Allow users to select files from their computer.
+  videoFileInput.attribute("type", "file");
+
+  // Ask the file browser to show video files.
+  videoFileInput.attribute("accept", "video/*");
+
+  // Hide the default browser file input.
+  videoFileInput.elt.hidden = true;
+
+  // Create a visible video upload button.
+  const uploadVideoButton = createButton("+ Upload Video");
+
+  // Place it underneath the camera button.
+  uploadVideoButton.parent("visual-controls");
+
+  // Give the button an ID for styling.
+  uploadVideoButton.elt.id = "upload-video-button";
+
+  // Open the file browser when the button is clicked.
+  uploadVideoButton.elt.addEventListener("click", () => {
+    videoFileInput.elt.click();
+  });
+
+  // VIDEO PREVIEW -----------------------------------
+
+  // Find the visual settings panel in index.html.
+  const visualPanel = document.getElementById("visual-controls");
+
+  // Insert the video player into the settings panel.
+  visualPanel.appendChild(videoInput.video);
+
+  // Create a text area for video information and errors.
+  const videoStatus = createP("");
+
+  // Place the message underneath the video.
+  videoStatus.parent("visual-controls");
+
+  // Give it a CSS class for styling.
+  videoStatus.elt.classList.add("video-status");
+
+  // Announce changes to screen readers.
+  videoStatus.attribute("role", "status");
+
+  // Create a button for removing the current video.
+  const removeVideoButton = createButton("Remove Video");
+
+  removeVideoButton.parent("visual-controls");
+
+  // Identify the button for CSS styling.
+  removeVideoButton.elt.id = "remove-video-button";
+
+  // Hide the remove button until a video is selected.
+  removeVideoButton.elt.hidden = true;
+
+  // LOAD SELECTED VIDEO -----------------------------
+
+  // Run this function when the user selects a video file.
+  videoFileInput.changed(() => {
+    // Retrieve the selected video.
+    const file = videoFileInput.elt.files[0];
+
+    // Stop if the user cancels file selection.
+    if (!file) {
+      return;
+    }
+
+    try {
+      // Load the selected file into the video player.
+      videoInput.load(file);
+
+      // Display a temporary loading message.
+      videoStatus.elt.textContent = "Loading video…";
+
+      // Allow the user to replace the current video.
+      uploadVideoButton.html("Replace Video");
+
+      // Display the remove button.
+      removeVideoButton.elt.hidden = false;
+    } catch (error) {
+      // Display an error if the selected file is invalid.
+      videoStatus.elt.textContent = error.message;
+    }
+
+    // Allow the same file to be selected again later.
+    videoFileInput.elt.value = "";
+  });
+
+  // Display the filename once the video information is available.
+  videoInput.video.addEventListener("loadedmetadata", () => {
+    // Remove the file extension from the displayed name.
+    const cleanName = videoInput.fileName.replace(/\.[^.]+$/, "");
+
+    // Display the video's name.
+    videoStatus.elt.textContent = cleanName;
+  });
+
+  // Handle videos that the browser cannot decode.
+  videoInput.video.addEventListener("error", () => {
+    // Ignore errors when no video is selected.
+    if (!videoInput.videoURL) {
+      return;
+    }
+
+    // Remove the unsupported video.
+    videoInput.remove();
+
+    // Reset the interface.
+    uploadVideoButton.html("+ Upload Video");
+    removeVideoButton.elt.hidden = true;
+
+    // Explain how the user can resolve the issue.
+    videoStatus.elt.textContent =
+      "Unable to play this video. Try an MP4 file encoded with H.264.";
+  });
+
+  // REMOVE UPLOADED VIDEO ---------------------------
+
+  // Remove the video when the button is clicked.
+  removeVideoButton.elt.addEventListener("click", () => {
+    // Stop playback and release the temporary video URL.
+    videoInput.remove();
+
+    // Clear the displayed filename.
+    videoStatus.elt.textContent = "";
+
+    // Restore the original upload button.
+    uploadVideoButton.html("+ Upload Video");
+
+    // Hide the remove button.
+    removeVideoButton.elt.hidden = true;
   });
 
   // DISPLAY MODE ------------------------------------
