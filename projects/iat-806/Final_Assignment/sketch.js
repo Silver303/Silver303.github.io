@@ -1,10 +1,13 @@
 // Each name appears in the dropdown. Each file points to an MP3 in Audio/.
+// Organize track names by genre.
+// Default demo track.
 const tracks = [
-  { name: "Test Track", file: "Audio/test-track.mp3" },
-  // Add another entry here after putting its MP3 in the Audio folder.
-  // { name: "Second Track", file: "Audio/second-track.mp3" },
+  {
+    genre: "Techno",
+    name: "UFO95 - Feed Manipulation",
+    file: "Audio/test-track.mp3",
+  },
 ];
-
 // Each palette assigns one colour to each audio trigger.
 const palettes = {
   RGB: {
@@ -357,27 +360,123 @@ function setup() {
   song.hide();
   analyzer = new AudioAnalyzer(song.elt);
 
-  // Add one dropdown option for each track in the list above.
+  // TRACK SELECTION ---------------------------------
+
+  const trackLabel = createElement("label", "Track Library");
+  trackLabel.parent("playback-controls");
+  trackLabel.elt.classList.add("control-label");
+  trackLabel.elt.htmlFor = "track-select";
+
+  // Create the dropdown with one demo track.
   const trackSelect = createSelect();
   trackSelect.parent("playback-controls");
-  trackSelect.attribute("aria-label", "Track");
+  trackSelect.elt.id = "track-select";
+  trackSelect.option(tracks[0].name, tracks[0].file);
 
-  for (const track of tracks) {
-    trackSelect.option(track.name, track.file);
-  }
+  // Create a group for the user's music.
+  const myMusic = document.createElement("optgroup");
+  myMusic.label = "My Music";
 
-  // Changing the selection loads the track. Press Play when you're ready.
+  // Load the selected track and reset the playback position.
   trackSelect.changed(() => {
-    const audio = song.elt;
-    audio.pause();
-    audio.src = trackSelect.value();
-    audio.load();
+    song.elt.pause();
+    song.elt.src = trackSelect.value();
+    song.elt.load();
 
-    // Start the selected track with a clean canvas and seek position.
     progressSlider.value(0);
     previousLevels = null;
     trails.length = 0;
   });
+
+  // DRAG AND DROP -----------------------------------
+
+  // Create a hidden file picker for multiple audio files.
+  const fileInput = createElement("input");
+  fileInput.parent("playback-controls");
+  fileInput.attribute("type", "file");
+  fileInput.attribute("accept", "audio/*");
+  fileInput.attribute("multiple", "");
+  fileInput.elt.hidden = true;
+
+  // Create the visible upload area.
+  const dropZone = createButton("Drop audio files here or click to browse");
+
+  dropZone.parent("playback-controls");
+  dropZone.elt.classList.add("audio-dropzone");
+
+  // Display upload feedback.
+  const uploadStatus = createP("");
+  uploadStatus.parent("playback-controls");
+  uploadStatus.elt.classList.add("upload-status");
+  uploadStatus.attribute("role", "status");
+
+  // Add audio files to the dropdown.
+  function addAudioFiles(files) {
+    const audioFiles = Array.from(files).filter(
+      (file) =>
+        file.type.startsWith("audio/") ||
+        /\.(mp3|wav|m4a|flac|ogg|aac|aiff)$/i.test(file.name),
+    );
+
+    if (audioFiles.length === 0) {
+      uploadStatus.html("Please choose an audio file.");
+      return;
+    }
+
+    let firstTrackUrl;
+
+    // Create a dropdown option for each audio file.
+    for (let i = 0; i < audioFiles.length; i++) {
+      const file = audioFiles[i];
+      const url = URL.createObjectURL(file);
+      const name = file.name.replace(/\.[^.]+$/, "");
+
+      myMusic.appendChild(new Option(name, url));
+
+      if (i === 0) {
+        firstTrackUrl = url;
+      }
+    }
+
+    trackSelect.elt.appendChild(myMusic);
+
+    // Select and load the first added track.
+    trackSelect.elt.value = firstTrackUrl;
+    trackSelect.elt.dispatchEvent(new Event("change"));
+
+    uploadStatus.html(`${audioFiles.length} track(s) added.`);
+  }
+
+  // Open the file browser when clicked.
+  dropZone.mousePressed(() => {
+    fileInput.elt.click();
+  });
+
+  // Handle files selected through the file browser.
+  fileInput.changed(() => {
+    addAudioFiles(fileInput.elt.files);
+    fileInput.elt.value = "";
+  });
+
+  // Highlight the area when dragging files over it.
+  dropZone.elt.addEventListener("dragover", (event) => {
+    event.preventDefault();
+    dropZone.elt.classList.add("drag-active");
+  });
+
+  // Remove the highlight when dragging away.
+  dropZone.elt.addEventListener("dragleave", () => {
+    dropZone.elt.classList.remove("drag-active");
+  });
+
+  // Handle dropped files.
+  dropZone.elt.addEventListener("drop", (event) => {
+    event.preventDefault();
+    dropZone.elt.classList.remove("drag-active");
+
+    addAudioFiles(event.dataTransfer.files);
+  });
+
   const playButton = createButton("Play / Pause");
   playButton.parent("playback-controls");
   playButton.mousePressed(toggleMusic);
