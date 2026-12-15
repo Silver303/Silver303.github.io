@@ -87,46 +87,20 @@ class Silhouette {
 
       const currentScores = personMask.getAsFloat32Array();
 
-      if (
-        !this.smoothedScores ||
-        this.smoothedScores.length !== currentScores.length
-      ) {
-        // Copy the first mask so we can keep it after this frame.
-        this.smoothedScores = new Float32Array(currentScores);
-      } else {
-        // ADAPTIVE TEMPORAL SMOOTHING ----------------------
-
-        // Compare the current prediction with the previous prediction.
-        for (let i = 0; i < currentScores.length; i++) {
-          // Calculate how much this pixel has changed.
-          const difference = Math.abs(
-            currentScores[i] - this.smoothedScores[i],
-          );
-
-          // Small changes may be detection noise.
-          // Large changes may indicate actual body movement.
-          const smoothing = difference > 0.25 ? 0.85 : 0.4;
-
-          // Update the stored confidence for this pixel.
-          this.smoothedScores[i] +=
-            (currentScores[i] - this.smoothedScores[i]) * smoothing;
-        }
-      }
-
-      // SILHOUETTE DETECTION -----------------------------
-
-      // Use the stabilized confidence values.
-      const scores = this.smoothedScores;
+      // Use the current camera prediction directly.
+      // Preserve the performer's natural movement without
+      // blending information from previous camera frames.
+      const scores = currentScores;
 
       // Dimensions of the segmentation mask.
       const cols = personMask.width;
       const rows = personMask.height;
 
-      // Confidence required to detect a new body pixel.
+      // Confidence required to detect a body pixel.
       const enterThreshold = 0.4;
 
-      // Lower confidence allowed for previously detected pixels.
-      const exitThreshold = 0.28;
+      // Retain only a small amount of detection stability.
+      const exitThreshold = 0.37;
 
       // Retrieve the previous silhouette.
       const previous = this.previousPersonPixels;

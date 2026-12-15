@@ -170,6 +170,7 @@ function setup() {
 
         // Clear any remaining silhouette trails.
         trails.length = 0;
+
         // Update the camera button.
         cameraButton.html("Start Camera");
 
@@ -275,11 +276,13 @@ function setup() {
   displayToggle.elt.disabled = true;
 
   // Group the palette and custom colour controls together.
-  createSettingsHeading("Colours");
-  // Create the colour palette label.
+  // Use the dropdown label as the section heading.
   const paletteLabel = createElement("label", "Colour Palette");
+
   paletteLabel.parent("visual-controls");
-  paletteLabel.elt.classList.add("control-label");
+  paletteLabel.elt.classList.add("settings-heading");
+
+  // Associate the label with its dropdown.
   paletteLabel.elt.htmlFor = "palette-select";
 
   // Create the colour palette dropdown.
@@ -400,10 +403,13 @@ function setup() {
   // Describe what the trail dropdown controls.
   // Create the trail behaviour label.
   // Group the controls that affect how trails appear and fade.
-  createSettingsHeading("Trails");
+  // Use a single heading for the trail behaviour dropdown.
   const trailLabel = createElement("label", "Trail Behaviour");
+
   trailLabel.parent("visual-controls");
-  trailLabel.elt.classList.add("control-label");
+  trailLabel.elt.classList.add("settings-heading");
+
+  // Associate the label with its dropdown.
   trailLabel.elt.htmlFor = "trail-select";
 
   // Create the trail behaviour dropdown.
@@ -411,8 +417,13 @@ function setup() {
   echoSelect.parent("visual-controls");
   echoSelect.elt.id = "trail-select";
 
+  // Display shorter names while preserving the internal preset names.
   for (const name of Object.keys(echoProfiles)) {
-    echoSelect.option(name);
+    // Remove the repeated word "Trails" from the visible label.
+    const displayName = name.replace(" Trails", "");
+
+    // Keep the original value for the visualization calculations.
+    echoSelect.option(displayName, name);
   }
 
   echoSelect.selected(selectedEchoProfile);
@@ -668,8 +679,8 @@ function setup() {
 
   // Set the initial icon.
   updatePlayIcon();
-  const liveButton = createButton("Start Live Input");
-  // Place the live input button in its dedicated section.
+  // Connect to an external audio source such as rekordbox.
+  const liveButton = createButton("Connect Live Audio"); // Place the live input button in its dedicated section.
   liveButton.parent("live-controls");
   // Show input errors next to the button.
   const liveStatus = createSpan("");
@@ -686,7 +697,8 @@ function setup() {
         const input = liveInput;
         liveInput = null;
         await input.stop();
-        liveButton.html("Start Live Input");
+        // Return to the disconnected button state.
+        liveButton.html("Connect Live Audio");
       } else {
         // Use the system input, which should be set to BlackHole 2ch.
         const input = new LiveAudio();
@@ -695,7 +707,8 @@ function setup() {
         // Pause the local track so only the rekordbox mix drives the visuals.
         song.elt.pause();
         liveInput = input;
-        liveButton.html("Stop Live Input");
+        // Allow the user to disconnect the active audio source.
+        liveButton.html("Disconnect Live Audio");
       }
 
       previousLevels = null;
