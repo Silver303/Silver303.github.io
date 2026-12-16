@@ -133,8 +133,19 @@ let showOutlinePreview = false;
 // Store the uploaded video and its playback controls.
 let videoInput;
 
+// AUDIO SOURCE ------------------------------------
+
+// Remember which audio source drives the visualization.
+// Uploaded videos use their original soundtrack by default.
+let selectedAudioSource = "video";
+
 function setup() {
   const canvas = createCanvas(800, 500);
+
+  // Render one physical pixel per logical canvas pixel.
+  // Reduce rendering work on high-density displays.
+  pixelDensity(1);
+
   canvas.parent("sketch-holder");
 
   silhouette = new Silhouette();
@@ -349,6 +360,61 @@ function setup() {
 
   // Hide the remove button until a video is selected.
   removeVideoButton.elt.hidden = true;
+
+  // AUDIO SOURCE SELECTION --------------------------
+
+  // Create a container for the audio source toggle.
+  const audioSourceToggle = createElement("fieldset");
+
+  // Place it underneath the uploaded video controls.
+  audioSourceToggle.parent(videoControls);
+
+  // Reuse the existing segmented toggle styling.
+  audioSourceToggle.elt.classList.add("display-toggle");
+
+  // Hide the toggle until a video is loaded.
+  audioSourceToggle.elt.hidden = true;
+
+  // Create a label for the toggle.
+  const audioSourceLabel = createElement("legend", "Audio Source");
+  audioSourceLabel.parent(audioSourceToggle);
+
+  // Create a container for both options.
+  const audioOptions = createDiv();
+  audioOptions.parent(audioSourceToggle);
+  audioOptions.elt.classList.add("toggle-options");
+
+  // Create a reusable audio source option.
+  function createAudioOption(name, value) {
+    // Create a clickable label.
+    const label = createElement("label");
+    label.parent(audioOptions);
+
+    // Create a radio input.
+    const input = createElement("input");
+    input.parent(label);
+
+    // Group the options so only one can be selected.
+    input.attribute("type", "radio");
+    input.attribute("name", "audio-source");
+    input.attribute("value", value);
+
+    // Display the option's name.
+    const text = createSpan(name);
+    text.parent(label);
+
+    // Return the input so we can access it later.
+    return input;
+  }
+
+  // Create an option for the video's original soundtrack.
+  const videoAudioOption = createAudioOption("Video Audio", "video");
+
+  // Create an option for the existing music player.
+  const musicAudioOption = createAudioOption("Music Player", "music");
+
+  // Select video audio by default.
+  videoAudioOption.elt.checked = true;
 
   // UPLOADED VIDEO DETECTION ------------------------
 
@@ -829,6 +895,9 @@ function setup() {
     // Clear the previous silhouette.
     silhouette.path = null;
 
+    // Remove the previously extracted person while seeking.
+    silhouette.backgroundMask?.clear();
+
     // Prevent a scene change from registering as body movement.
     silhouette.previousPersonPixels = null;
     silhouette.movementIntensity = 0;
@@ -900,6 +969,26 @@ function setup() {
   song = createAudio(tracks[0].file);
   song.hide();
   analyzer = new AudioAnalyzer(song.elt);
+
+  // VIDEO AUDIO CONNECTION --------------------------
+
+  // Use the existing Web Audio context.
+  // This keeps both audio sources in the same audio system.
+  const videoAudioSource = analyzer.audioContext.createMediaElementSource(
+    videoInput.video,
+  );
+
+  // Create a volume control for the video soundtrack.
+  const videoGain = analyzer.audioContext.createGain();
+
+  // Start with the video soundtrack disconnected acoustically.
+  videoGain.gain.value = 0;
+
+  // Send the video's audio through its volume control.
+  videoAudioSource.connect(videoGain);
+
+  // Connect the video soundtrack to the existing frequency analyzer.
+  videoGain.connect(analyzer.analyser);
 
   // TRACK SELECTION ---------------------------------
 
@@ -1132,6 +1221,53 @@ function setup() {
   progressSlider.parent("seek-control");
   progressSlider.attribute("aria-label", "Track position");
   progressSlider.elt.addEventListener("change", seekMusic);
+
+  // AUDIO SOURCE MANAGEMENT -------------------------
+
+  // Connect the correct audio source to the visualization.
+  function updateAudioSource() {
+    // Check whether an uploaded video is active.
+    const uploadedVideoActive =
+      silhouette.isUploadedVideo && Boolean(videoInput.videoURL);
+
+    // Use the video's soundtrack only when selected.
+    const useVideoAudio =
+      uploadedVideoActive && selectedAudioSource === "video" && !liveInput;
+
+    // VIDEO AUDIO -----------------------------------
+
+    if (useVideoAudio) {
+      // Pause the existing music player.
+      song.elt.pause();
+
+      // Allow the video's audio to be heard.
+      videoInput.video.muted = false;
+
+      // Send the video's audio to the frequency analyzer.
+      videoGain.gain.value = 1;
+    } else {
+      // Mute the original video soundtrack.
+      videoInput.video.muted = true;
+
+      // Prevent video audio from affecting frequency analysis.
+      videoGain.gain.value = 0;
+    }
+
+    // Disable local music playback during video or live audio.
+    playButton.elt.disabled = useVideoAudio || Boolean(liveInput);
+
+    // Disable seeking through the separate music track.
+    progressSlider.elt.disabled = useVideoAudio || Boolean(liveInput);
+
+    // Prevent source changes while BlackHole is connected.
+    audioSourceToggle.elt.disabled = Boolean(liveInput);
+
+    // Remove frequency measurements from the previous source.
+    previousLevels = null;
+
+    // Clear trails generated by the previous source.
+    trails.length = 0;
+  }
 }
 
 function draw() {
@@ -1141,10 +1277,13 @@ function draw() {
   // Update the camera even when the music is paused.
   silhouette.update(now, width, height);
 
-  if (
-    silhouette.path &&
-    (showOutlinePreview || (!liveInput && song.elt.paused))
-  ) {
+  // Determine whether the webcam needs a positioning preview.
+  const webcamPreview =
+    !silhouette.isUploadedVideo && !liveInput && song.elt.paused;
+
+  // Show the white outline when Outline Only is selected
+  // or when positioning the live webcam before playback.
+  if (silhouette.path && (showOutlinePreview || webcamPreview)) {
     drawSilhouettePath(silhouette.path, [235, 245, 255], 0.9);
   }
 
@@ -1205,6 +1344,19 @@ function draw() {
     if (!trail.isFinished(now)) {
       trail.display(now);
     }
+  }
+
+  // DISPLAY THE EXTRACTED DJ -----------------------
+
+  // Draw the person after the coloured trails.
+  // This places the person in front of the visualization.
+  if (
+    silhouette.isUploadedVideo &&
+    silhouette.backgroundMask &&
+    !showOutlinePreview
+  ) {
+    // Display the extracted video foreground.
+    silhouette.backgroundMask.display(drawingContext);
   }
 }
 

@@ -21,6 +21,9 @@ class VideoInput {
     // Allow playback within the webpage.
     this.video.playsInline = true;
 
+    // Automatically replay the video when it reaches the end.
+    this.video.loop = true;
+
     // Start muted to avoid overlapping with the audio player.
     this.video.muted = true;
 
