@@ -735,28 +735,163 @@ function setup() {
     fullscreenButton.attribute("title", label);
   });
 
-  // DISPLAY MODE INTERACTION -------------------------
+  // MOTION INPUT INTERACTION ------------------------
 
-  // Update the visualization when a display option changes.
-  displayToggle.elt.addEventListener("change", () => {
-    // Check whether Outline Only is selected.
-    showOutlinePreview = outlineOption.elt.checked;
-
-    // Clear previously generated trails when switching modes.
-    trails.length = 0;
-
-    // Find the existing status message.
+  // Switch between webcam and uploaded video controls.
+  motionToggle.elt.addEventListener("change", () => {
+    // Find the instruction container.
     const status = document.getElementById("experience-status");
 
-    if (showOutlinePreview) {
-      // Explain the white silhouette preview.
-      status.textContent =
-        "Showing your live silhouette. Move to check camera tracking.";
+    // Remove previous visual information.
+    trails.length = 0;
+    previousLevels = null;
+
+    // Check whether Upload Video is selected.
+    if (videoOption.elt.checked) {
+      // Stop the webcam if it is running.
+      if (silhouette.video && !silhouette.isUploadedVideo) {
+        // Remove the live camera preview.
+        silhouette.video.remove();
+
+        // Release webcam and segmentation resources.
+        silhouette.stop();
+      }
+
+      // Reset the webcam button.
+      cameraButton.html("Start Camera");
+
+      // Hide the webcam button.
+      cameraButton.elt.hidden = true;
+
+      // Show the uploaded video controls.
+      videoControls.elt.hidden = false;
+
+      // Disable display options until a video is loaded.
+      displayToggle.elt.disabled = true;
+
+      // Reset the display mode.
+      showOutlinePreview = false;
+      trailsOption.elt.checked = true;
+
+      // Explain how to begin.
+      status.textContent = "Upload a video to detect the person's silhouette.";
     } else {
-      // Explain how to activate the coloured trails.
+      // Remove the uploaded video and stop its detection.
+      clearUploadedVideo();
+
+      // Hide the uploaded video controls.
+      videoControls.elt.hidden = true;
+
+      // Show the webcam button.
+      cameraButton.elt.hidden = false;
+
+      // Restore the camera instructions.
+      status.textContent =
+        "Start your camera or drag across the canvas to create trails.";
+    }
+  });
+
+  // VIDEO PLAYBACK INTERACTION ----------------------
+
+  // Update the instructions when the video starts playing.
+  videoInput.video.addEventListener("play", () => {
+    if (!silhouette.isUploadedVideo) {
+      return;
+    }
+
+    const status = document.getElementById("experience-status");
+
+    status.textContent = showOutlinePreview
+      ? "Previewing the detected silhouette."
+      : "Play music to generate coloured trails.";
+  });
+
+  // Update the instructions when the video pauses.
+  videoInput.video.addEventListener("pause", () => {
+    if (!silhouette.isUploadedVideo || videoInput.video.ended) {
+      return;
+    }
+
+    const status = document.getElementById("experience-status");
+
+    status.textContent = "Video paused. Press Play on the video to continue.";
+  });
+
+  // Clear previous detection data when seeking.
+  videoInput.video.addEventListener("seeking", () => {
+    if (!silhouette.isUploadedVideo) {
+      return;
+    }
+
+    // Remove trails from the previous video position.
+    trails.length = 0;
+
+    // Clear the previous silhouette.
+    silhouette.path = null;
+
+    // Prevent a scene change from registering as body movement.
+    silhouette.previousPersonPixels = null;
+    silhouette.movementIntensity = 0;
+
+    // Reset the previous audio measurements.
+    previousLevels = null;
+  });
+
+  // Force a new detection after seeking.
+  videoInput.video.addEventListener("seeked", () => {
+    if (!silhouette.isUploadedVideo) {
+      return;
+    }
+
+    // Allow the new video frame to be processed immediately.
+    silhouette.lastFrame = -1;
+    silhouette.lastRead = -Infinity;
+  });
+
+  // Update instructions when the video finishes.
+  videoInput.video.addEventListener("ended", () => {
+    if (!silhouette.isUploadedVideo) {
+      return;
+    }
+
+    const status = document.getElementById("experience-status");
+
+    status.textContent = "Video finished. Replay it or upload another video.";
+  });
+
+  // DISPLAY MODE INTERACTION -------------------------
+
+  // Switch between silhouette preview and coloured trails.
+  displayToggle.elt.addEventListener("change", () => {
+    // Determine which display option is selected.
+    showOutlinePreview = outlineOption.elt.checked;
+
+    // Remove previous trails when switching modes.
+    trails.length = 0;
+
+    // Find the instruction container.
+    const status = document.getElementById("experience-status");
+
+    // Provide instructions for uploaded videos.
+    if (silhouette.isUploadedVideo) {
+      if (showOutlinePreview) {
+        status.textContent =
+          "Play the video to preview the detected silhouette.";
+      } else {
+        status.textContent =
+          "Play the video and music to generate coloured trails.";
+      }
+
+      return;
+    }
+
+    // Provide instructions for the webcam.
+    if (showOutlinePreview) {
+      status.textContent = "Move to preview your silhouette.";
+    } else {
       status.textContent =
         liveInput || !song.elt.paused
-          ? "Music trails active. Move to the music."
+          ? "Dance to the music!"
           : "Press Play and move to create coloured trails.";
     }
   });
@@ -1041,9 +1176,17 @@ function draw() {
       treble: source.treble,
     };
 
-    // Camera mode reacts automatically. Mouse mode reacts while you drag.
+    // Check whether the uploaded video is actively playing.
+    const uploadedVideoPaused =
+      silhouette.isUploadedVideo &&
+      (videoInput.video.paused ||
+        videoInput.video.seeking ||
+        videoInput.video.ended);
+
+    // Create silhouette trails only when detection is active.
+    // Prevent frozen video frames from generating new trails.
     const canMakeMark = silhouette.video
-      ? !showOutlinePreview && Boolean(silhouette.path)
+      ? !showOutlinePreview && !uploadedVideoPaused && Boolean(silhouette.path)
       : mouseIsPressed && mouseInsideCanvas;
 
     if (previousLevels && canMakeMark) {

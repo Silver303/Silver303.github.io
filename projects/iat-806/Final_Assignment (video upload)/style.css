@@ -782,3 +782,35 @@ footer a:hover {
 #remove-video-button[hidden] {
   display: none;
 }
+
+/* ==========================================
+   MOTION INPUT — VIDEO CONTROLS
+   ========================================== */
+
+/* Group the uploaded video interface vertically. */
+#video-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  width: 100%;
+}
+
+/* Hide the entire video section in Live Camera mode. */
+#video-controls[hidden] {
+  display: none;
+}
+
+/* Hide the webcam button in Upload Video mode. */
+#visual-controls button[hidden] {
+  display: none;
+}
+
+/* Keep the video controls aligned with the settings panel. */
+#video-controls button {
+  width: 100%;
+}
+
+/* Preserve the original uploaded video's orientation. */
+#uploaded-video {
+  transform: none;
+}
