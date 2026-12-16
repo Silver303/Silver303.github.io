@@ -886,18 +886,48 @@ function setup() {
   });
 
   // VIDEO PLAYBACK INTERACTION ----------------------
+  // VIDEO PLAYBACK INTERACTION ----------------------
 
-  // Update the instructions when the video starts playing.
-  videoInput.video.addEventListener("play", () => {
+  // Update instructions when the uploaded video starts.
+  videoInput.video.addEventListener("play", async () => {
+    // Only apply this interaction to uploaded videos.
     if (!silhouette.isUploadedVideo) {
       return;
     }
 
+    // Find the existing instruction container.
     const status = document.getElementById("experience-status");
 
-    status.textContent = showOutlinePreview
-      ? "Previewing the detected silhouette."
-      : "Play music to generate coloured trails.";
+    try {
+      // Make sure frequency analysis is active.
+      await analyzer.start();
+
+      // Ignore an outdated event if the video was removed.
+      if (!silhouette.isUploadedVideo) {
+        return;
+      }
+
+      // Display the appropriate instructions.
+      if (showOutlinePreview) {
+        status.textContent = "Previewing the detected silhouette.";
+      } else if (liveInput) {
+        status.textContent =
+          "The visuals are responding to your live audio input.";
+      } else if (selectedAudioSource === "video") {
+        status.textContent =
+          "The visuals are responding to the video's soundtrack.";
+      } else if (song.elt.paused) {
+        status.textContent = "Press Play on the Audio Player to create trails.";
+      } else {
+        status.textContent =
+          "The visuals are responding to your selected track.";
+      }
+    } catch (error) {
+      console.error("Video audio error:", error);
+
+      status.textContent =
+        "Unable to start video audio. Try pressing Play again.";
+    }
   });
 
   // Update the instructions when the video pauses.
@@ -970,13 +1000,20 @@ function setup() {
     const status = document.getElementById("experience-status");
 
     // Provide instructions for uploaded videos.
+    // Provide instructions for uploaded videos.
     if (silhouette.isUploadedVideo) {
+      // Outline preview does not require music.
       if (showOutlinePreview) {
         status.textContent =
           "Play the video to preview the detected silhouette.";
+      } else if (liveInput) {
+        status.textContent = "Play the video and your connected audio source.";
+      } else if (selectedAudioSource === "video") {
+        status.textContent =
+          "Play the video to generate audio-reactive trails.";
       } else {
         status.textContent =
-          "Play the video and music to generate coloured trails.";
+          "Play the video and a track from the Audio Player.";
       }
 
       return;
@@ -1038,17 +1075,22 @@ function setup() {
   nowPlaying.elt.classList.add("now-playing");
   nowPlaying.attribute("role", "status");
 
-  // Display the selected track name or live audio connection.
+  // Display the active audio source.
   function updateNowPlaying() {
-    // Retrieve the name of the demo or uploaded track.
+    // Retrieve the selected music track.
     const trackName =
       trackSelect.elt.selectedOptions[0]?.textContent || "Unknown Track";
 
-    // Keep the track title consistent during playback and pause.
+    // Display the connected live audio source.
     if (liveInput) {
       nowPlaying.elt.textContent = "Live Audio Connected";
+    } else if (silhouette.isUploadedVideo && selectedAudioSource === "video") {
+      // Display the original video filename without its extension.
+      const videoName = videoInput.fileName.replace(/\.[^.]+$/, "");
+
+      nowPlaying.elt.textContent = "Video Audio — " + videoName;
     } else {
-      // Hide the demo label in the player while keeping it in the library.
+      // Display the selected music track.
       nowPlaying.elt.textContent = trackName.replace(" (Demo Track)", "");
     }
   }
@@ -1075,6 +1117,9 @@ function setup() {
     progressSlider.value(0);
     previousLevels = null;
     trails.length = 0;
+
+    // Update the displayed audio source.
+    updateNowPlaying();
   });
 
   // DRAG AND DROP -----------------------------------
@@ -1237,9 +1282,13 @@ function setup() {
       liveStatus.elt.textContent = `Live input error: ${error.message}`;
       console.error(error);
     } finally {
-      playButton.elt.disabled = Boolean(liveInput);
-      progressSlider.elt.disabled = Boolean(liveInput);
+      // Update the audio routing after connecting or disconnecting.
+      updateAudioSource();
+
+      // Refresh the displayed track information.
       updateNowPlaying();
+
+      // Enable the live audio button again.
       liveButton.elt.disabled = false;
     }
   });
@@ -1363,9 +1412,35 @@ function draw() {
 
   const mouseInsideCanvas =
     mouseX >= 0 && mouseX < width && mouseY >= 0 && mouseY < height;
-  // Use BlackHole in live mode, or the local track while it's playing.
-  const source =
-    liveInput || (!audio.paused && !audio.seeking ? analyzer : null);
+
+  // DETERMINE ACTIVE AUDIO SOURCE -------------------
+
+  // Check whether the uploaded video's soundtrack is selected.
+  const useVideoAudio =
+    silhouette.isUploadedVideo && selectedAudioSource === "video";
+
+  // Check whether the uploaded video is actively playing.
+  const videoPlaying =
+    !videoInput.video.paused &&
+    !videoInput.video.ended &&
+    !videoInput.video.seeking;
+
+  // Check whether the separate music track is playing.
+  const musicPlaying = !audio.paused && !audio.ended && !audio.seeking;
+
+  // Start with no active audio analyzer.
+  let source = null;
+
+  // Give priority to the live BlackHole audio connection.
+  if (liveInput) {
+    source = liveInput;
+  } else if (useVideoAudio && videoPlaying) {
+    // Analyze the video's original soundtrack.
+    source = analyzer;
+  } else if (!useVideoAudio && musicPlaying) {
+    // Analyze the demo track or uploaded music.
+    source = analyzer;
+  }
 
   if (!source) {
     previousLevels = null;
