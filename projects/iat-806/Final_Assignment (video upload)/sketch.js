@@ -133,6 +133,9 @@ let showOutlinePreview = false;
 // Store the uploaded video and its playback controls.
 let videoInput;
 
+// Values are fractions of the video height and background darkness.
+const booth = { preserve: true, boundary: 0.7, darkness: 1 };
+
 // AUDIO SOURCE ------------------------------------
 
 // Remember which audio source drives the visualization.
@@ -341,7 +344,13 @@ function setup() {
   // VIDEO PREVIEW -----------------------------------
 
   // Place the video preview inside the video controls container.
-  videoControls.elt.appendChild(videoInput.video);
+  const preview = document.createElement("div");
+  preview.className = "booth-preview";
+  const guide = document.createElement("div");
+  guide.className = "booth-guide";
+  guide.hidden = true;
+  preview.append(videoInput.video, guide);
+  videoControls.elt.appendChild(preview);
 
   // Create a text area for video information and errors.
   const videoStatus = createP("");
@@ -366,6 +375,77 @@ function setup() {
 
   // Hide the remove button until a video is selected.
   removeVideoButton.elt.hidden = true;
+
+  // Keep the booth controls in the video panel, outside the projection.
+  const boothPanel = document.createElement("div");
+  boothPanel.className = "booth-panel";
+  boothPanel.hidden = true;
+  boothPanel.innerHTML = `
+    <label>Preserve DJ Equipment
+      <input type="checkbox" checked>
+    </label>
+    <div class="boundary-row">
+      <label for="booth-height">Equipment Boundary <span>70%</span></label>
+      <input id="booth-height" type="range" min="0" max="100" value="70"
+        aria-describedby="boundary-help">
+      <small id="boundary-help">Keep everything below the guide visible.</small>
+    </div>
+    <div>
+      <label for="room-darkness">Background Darkness <span>100%</span></label>
+      <input id="room-darkness" type="range" min="0" max="100" value="100">
+    </div>`;
+  videoControls.elt.appendChild(boothPanel);
+  const preserve = boothPanel.querySelector("input");
+  const boundary = boothPanel.querySelector("#booth-height");
+  const darkness = boothPanel.querySelector("#room-darkness");
+  let guideTimeout;
+
+  // Match object-fit: contain, including the black bars around portrait videos.
+  function positionGuide() {
+    const video = videoInput.video;
+    if (!video.videoWidth || !video.videoHeight) return;
+    const scale = Math.min(
+      video.clientWidth / video.videoWidth,
+      video.clientHeight / video.videoHeight,
+    );
+    const w = video.videoWidth * scale;
+    const h = video.videoHeight * scale;
+    guide.style.width = w + "px";
+    guide.style.left = (video.offsetWidth - w) / 2 + "px";
+    guide.style.top =
+      video.offsetHeight / 2 + (booth.boundary - 0.5) * h + "px";
+  }
+
+  // Show the guide briefly during mouse, touch or keyboard adjustments.
+  function showGuide() {
+    clearTimeout(guideTimeout);
+    if (!booth.preserve || boothPanel.hidden) return;
+    positionGuide();
+    guide.hidden = false;
+    guideTimeout = setTimeout(() => {
+      guide.hidden = true;
+    }, 1400);
+  }
+  new ResizeObserver(positionGuide).observe(preview);
+  videoInput.video.addEventListener("loadedmetadata", positionGuide);
+  preserve.addEventListener("change", () => {
+    booth.preserve = preserve.checked;
+    boundary.parentElement.hidden = !booth.preserve;
+    guide.hidden = true;
+    if (booth.preserve) showGuide();
+  });
+  boundary.addEventListener("pointerdown", showGuide);
+  boundary.addEventListener("input", () => {
+    booth.boundary = boundary.valueAsNumber / 100;
+    boundary.parentElement.querySelector("span").textContent =
+      boundary.value + "%";
+    showGuide();
+  });
+  darkness.addEventListener("input", () => {
+    booth.darkness = darkness.valueAsNumber / 100;
+    darkness.parentElement.querySelector("span").textContent =
+      darkness.value + "%";
+  });
 
   // AUDIO SOURCE SELECTION --------------------------
 
@@ -438,6 +518,9 @@ function setup() {
 
   // Remove the current uploaded video and its detection results.
   function clearUploadedVideo() {
+    boothPanel.hidden = true;
+    guide.hidden = true;
+    clearTimeout(guideTimeout);
     // Stop segmentation if it belongs to the uploaded video.
     if (silhouette.isUploadedVideo) {
       silhouette.stop();
@@ -504,9 +587,16 @@ function setup() {
       // Use the uploaded video as MediaPipe's input.
       await silhouette.start(videoInput.video);
 
-      // Stop if the browser encountered a video decoding error.
-      if (videoInput.video.error || !videoInput.videoURL) {
-        throw new Error("The selected video could not be loaded.");
+      // Retrieve the actual video loading error.
+      if (videoInput.video.error) {
+        const error = videoInput.video.error;
+
+        throw new Error(`Media error ${error.code}: ${error.message}`);
+      }
+
+      // Check that the uploaded video still exists.
+      if (!videoInput.videoURL) {
+        throw new Error("The video source is missing.");
       }
 
       // Display the filename without its extension.
@@ -527,6 +617,7 @@ function setup() {
 
       // Show the audio source selection toggle.
       audioSourceToggle.elt.hidden = false;
+      boothPanel.hidden = false;
 
       // Use the video's original soundtrack by default.
       selectedAudioSource = "video";
@@ -568,23 +659,40 @@ function setup() {
     }
   });
 
-  // Handle video decoding errors.
+  // VIDEO ERROR DIAGNOSTICS -------------------------
+
+  // Identify the actual browser video playback error.
   videoInput.video.addEventListener("error", () => {
-    // Ignore errors when no video is loaded.
+    // Ignore errors when no video is selected.
     if (!videoInput.videoURL) {
       return;
     }
 
-    // Let the upload function handle errors during startup.
-    if (videoLoading) {
+    // Retrieve the browser's original error information.
+    const error = videoInput.video.error;
+
+    if (!error) {
       return;
     }
 
-    // Remove an unsupported video.
-    clearUploadedVideo();
+    // Describe each possible media error.
+    const errorTypes = {
+      1: "Video loading was interrupted.",
+      2: "The browser encountered a network error.",
+      3: "The browser could not decode the video.",
+      4: "The browser does not support the video source.",
+    };
 
-    videoStatus.elt.textContent =
-      "Unable to play this video. Try an MP4 file encoded with H.264.";
+    // Display detailed information in the browser console.
+    console.error("VIDEO ERROR CODE:", error.code);
+    console.error("VIDEO ERROR MESSAGE:", error.message);
+
+    // Display the actual error on the webpage.
+    videoStatus.elt.textContent = errorTypes[error.code] + " " + error.message;
+
+    // Preserve the video temporarily for debugging.
+    // Allow the user to remove or replace it manually.
+    removeVideoButton.elt.hidden = false;
   });
 
   // REMOVE UPLOADED VIDEO ---------------------------
@@ -1389,6 +1497,13 @@ function draw() {
   // Update the camera even when the music is paused.
   silhouette.update(now, width, height);
 
+  // Layer 1: blend the original room over black, behind the trails.
+  const composite =
+    silhouette.isUploadedVideo && !showOutlinePreview
+      ? silhouette.backgroundMask
+      : null;
+  if (composite) composite.drawRoom(drawingContext, booth.darkness);
+
   // Determine whether the webcam needs a positioning preview.
   const webcamPreview =
     !silhouette.isUploadedVideo && !liveInput && song.elt.paused;
@@ -1484,18 +1599,8 @@ function draw() {
     }
   }
 
-  // DISPLAY THE EXTRACTED DJ -----------------------
-
-  // Draw the person after the coloured trails.
-  // This places the person in front of the visualization.
-  if (
-    silhouette.isUploadedVideo &&
-    silhouette.backgroundMask &&
-    !showOutlinePreview
-  ) {
-    // Display the extracted video foreground.
-    silhouette.backgroundMask.display(drawingContext);
-  }
+  // Layer 3: cover the trails with the DJ and the protected booth.
+  if (composite) composite.display(drawingContext, booth);
 }
 
 function drawAudioMarks(levels, now) {

@@ -814,3 +814,54 @@ footer a:hover {
 #uploaded-video {
   transform: none;
 }
+
+/* The guide sits above the video without blocking playback controls. */
+.booth-preview {
+  position: relative;
+  min-width: 0;
+}
+.booth-preview:has(video[hidden]),
+.booth-panel[hidden] {
+  display: none;
+}
+.booth-guide {
+  position: absolute;
+  height: 2px;
+  transform: translateY(-50%);
+  background: var(--cyan);
+  box-shadow: 0 0 0 1px #0009;
+  pointer-events: none;
+}
+.booth-panel {
+  display: grid;
+  gap: 14px;
+  padding-block: 14px;
+  border-block: 1px solid var(--border);
+  font-size: 0.85rem;
+}
+.booth-panel label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.booth-panel span {
+  color: var(--cyan);
+  font-variant-numeric: tabular-nums;
+}
+.booth-panel small {
+  color: var(--secondary);
+}
+.booth-panel input {
+  accent-color: var(--cyan);
+  cursor: pointer;
+}
+.booth-panel input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+}
+.booth-panel input[type="range"] {
+  display: block;
+  width: 100%;
+  margin: 8px 0;
+}

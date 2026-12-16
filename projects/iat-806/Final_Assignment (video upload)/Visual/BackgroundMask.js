@@ -198,7 +198,17 @@ class BackgroundMask {
 
   // DISPLAY EXTRACTED PERSON ----------------------
 
-  display(ctx) {
+  // The original room fades to black independently of the performer.
+  drawRoom(ctx, darkness) {
+    if (!this.ready || darkness >= 1) return;
+    ctx.save();
+    ctx.globalAlpha = 1 - darkness;
+    ctx.drawImage(this.frameCanvas, this.left, this.top,
+      this.displayWidth, this.displayHeight);
+    ctx.restore();
+  }
+
+  display(ctx, booth) {
     // Only draw when a valid foreground exists.
     if (!this.ready) {
       return;
@@ -212,6 +222,16 @@ class BackgroundMask {
       this.displayWidth,
       this.displayHeight,
     );
+
+    // Copy the lower part of the original frame over the trails.
+    // This never changes the person mask used for motion detection.
+    if (booth.preserve && booth.boundary < 1) {
+      const frame = this.frameCanvas;
+      const y = frame.height * booth.boundary;
+      ctx.drawImage(frame, 0, y, frame.width, frame.height - y,
+        this.left, this.top + this.displayHeight * booth.boundary,
+        this.displayWidth, this.displayHeight * (1 - booth.boundary));
+    }
   }
 
   // CLEAR FOREGROUND ------------------------------
