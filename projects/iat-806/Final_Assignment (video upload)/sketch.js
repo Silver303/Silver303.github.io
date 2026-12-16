@@ -156,14 +156,61 @@ function setup() {
   // Introduce the camera controls.
   createSettingsHeading("Motion Input");
 
+  // MOTION INPUT SELECTION --------------------------
+
+  // Create a container for the motion input toggle.
+  const motionToggle = createElement("fieldset");
+  motionToggle.parent("visual-controls");
+
+  // Reuse the existing display toggle styling.
+  motionToggle.elt.classList.add("display-toggle");
+  motionToggle.attribute("aria-label", "Motion Input");
+
+  // Create a container for the two input options.
+  const motionOptions = createDiv();
+  motionOptions.parent(motionToggle);
+  motionOptions.elt.classList.add("toggle-options");
+
+  // Create a reusable motion input option.
+  function createMotionOption(name, value) {
+    // Create a clickable label.
+    const label = createElement("label");
+    label.parent(motionOptions);
+
+    // Create a radio input.
+    const input = createElement("input");
+    input.parent(label);
+
+    // Group both options so only one can be selected.
+    input.attribute("type", "radio");
+    input.attribute("name", "motion-source");
+    input.attribute("value", value);
+
+    // Display the option's name.
+    const text = createSpan(name);
+    text.parent(label);
+
+    // Return the input for use in our interaction code.
+    return input;
+  }
+
+  // Create the two motion input options.
+  const cameraOption = createMotionOption("Live Camera", "camera");
+
+  const videoOption = createMotionOption("Upload Video", "video");
+
+  // Select the webcam interface by default.
+  cameraOption.elt.checked = true;
+
   const cameraButton = createButton("Start Camera");
   cameraButton.parent("visual-controls");
 
   cameraButton.elt.addEventListener("click", async () => {
     const status = document.getElementById("experience-status");
 
-    // Temporarily disable the button while processing the request.
+    // Prevent the user from changing inputs during camera startup.
     cameraButton.elt.disabled = true;
+    motionToggle.elt.disabled = true;
 
     try {
       if (silhouette.video) {
@@ -228,17 +275,28 @@ function setup() {
       cameraButton.html(silhouette.video ? "Stop Camera" : "Start Camera");
       status.textContent = "Camera error: " + error.message;
     } finally {
+      // Enable the controls once camera processing is complete.
       cameraButton.elt.disabled = false;
+      motionToggle.elt.disabled = false;
     }
   });
 
   // VIDEO UPLOAD ------------------------------------
 
+  // Group all uploaded video controls together.
+  const videoControls = createDiv();
+
+  videoControls.parent("visual-controls");
+  videoControls.elt.id = "video-controls";
+
+  // Hide video controls while Live Camera is selected.
+  videoControls.elt.hidden = true;
+
   // Create a hidden file selection input.
   const videoFileInput = createElement("input");
 
-  // Place it inside the visual settings panel.
-  videoFileInput.parent("visual-controls");
+  // Place the file selector inside the video controls.
+  videoFileInput.parent(videoControls);
 
   // Allow users to select files from their computer.
   videoFileInput.attribute("type", "file");
@@ -253,7 +311,7 @@ function setup() {
   const uploadVideoButton = createButton("+ Upload Video");
 
   // Place it underneath the camera button.
-  uploadVideoButton.parent("visual-controls");
+  uploadVideoButton.parent(videoControls);
 
   // Give the button an ID for styling.
   uploadVideoButton.elt.id = "upload-video-button";
@@ -265,17 +323,14 @@ function setup() {
 
   // VIDEO PREVIEW -----------------------------------
 
-  // Find the visual settings panel in index.html.
-  const visualPanel = document.getElementById("visual-controls");
-
-  // Insert the video player into the settings panel.
-  visualPanel.appendChild(videoInput.video);
+  // Place the video preview inside the video controls container.
+  videoControls.elt.appendChild(videoInput.video);
 
   // Create a text area for video information and errors.
   const videoStatus = createP("");
 
-  // Place the message underneath the video.
-  videoStatus.parent("visual-controls");
+  // Display video information inside the video controls.
+  videoStatus.parent(videoControls);
 
   // Give it a CSS class for styling.
   videoStatus.elt.classList.add("video-status");
@@ -286,7 +341,8 @@ function setup() {
   // Create a button for removing the current video.
   const removeVideoButton = createButton("Remove Video");
 
-  removeVideoButton.parent("visual-controls");
+  // place the remove button inside the video controls container.
+  removeVideoButton.parent(videoControls);
 
   // Identify the button for CSS styling.
   removeVideoButton.elt.id = "remove-video-button";
@@ -294,82 +350,159 @@ function setup() {
   // Hide the remove button until a video is selected.
   removeVideoButton.elt.hidden = true;
 
-  // LOAD SELECTED VIDEO -----------------------------
+  // UPLOADED VIDEO DETECTION ------------------------
 
-  // Run this function when the user selects a video file.
-  videoFileInput.changed(() => {
-    // Retrieve the selected video.
+  // Remember whether MediaPipe is currently loading.
+  let videoLoading = false;
+
+  // Enable or disable controls during model loading.
+  function setVideoLoading(loading) {
+    videoLoading = loading;
+
+    motionToggle.elt.disabled = loading;
+    uploadVideoButton.elt.disabled = loading;
+    removeVideoButton.elt.disabled = loading;
+  }
+
+  // Remove the current uploaded video and its detection results.
+  function clearUploadedVideo() {
+    // Stop segmentation if it belongs to the uploaded video.
+    if (silhouette.isUploadedVideo) {
+      silhouette.stop();
+    }
+
+    // Remove the uploaded file and release its temporary URL.
+    videoInput.remove();
+
+    // Clear previous visual information.
+    trails.length = 0;
+    previousLevels = null;
+
+    // Reset the upload interface.
+    videoStatus.elt.textContent = "";
+    uploadVideoButton.html("+ Upload Video");
+    removeVideoButton.elt.hidden = true;
+
+    // Disable display options until a new video is ready.
+    displayToggle.elt.disabled = true;
+
+    // Reset the display mode.
+    showOutlinePreview = false;
+    trailsOption.elt.checked = true;
+  }
+
+  // Load a selected video file.
+  videoFileInput.changed(async () => {
+    // Retrieve the selected file.
     const file = videoFileInput.elt.files[0];
 
-    // Stop if the user cancels file selection.
-    if (!file) {
+    // Stop if the user cancels selection.
+    if (!file || videoLoading) {
       return;
     }
 
+    // Find the instruction container.
+    const status = document.getElementById("experience-status");
+
     try {
-      // Load the selected file into the video player.
+      // Prevent input changes during model initialization.
+      setVideoLoading(true);
+
+      // Remove any previously uploaded video.
+      clearUploadedVideo();
+
+      // Load the video selected by the user.
       videoInput.load(file);
 
-      // Display a temporary loading message.
-      videoStatus.elt.textContent = "Loading video…";
+      // Display loading feedback.
+      videoStatus.elt.textContent = "Loading silhouette detection…";
 
-      // Allow the user to replace the current video.
+      status.textContent = "Preparing your video for motion detection.";
+
+      // Use the uploaded video as MediaPipe's input.
+      await silhouette.start(videoInput.video);
+
+      // Stop if the browser encountered a video decoding error.
+      if (videoInput.video.error || !videoInput.videoURL) {
+        throw new Error("The selected video could not be loaded.");
+      }
+
+      // Display the filename without its extension.
+      const cleanName = videoInput.fileName.replace(/\.[^.]+$/, "");
+
+      videoStatus.elt.textContent = cleanName;
+
+      // Update the upload button.
       uploadVideoButton.html("Replace Video");
 
-      // Display the remove button.
+      // Allow the user to remove the current video.
       removeVideoButton.elt.hidden = false;
+
+      // Enable both visualization modes.
+      displayToggle.elt.disabled = false;
+
+      // Start uploaded videos in Outline Only mode.
+      // This makes it easy to check the segmentation.
+      outlineOption.elt.checked = true;
+      showOutlinePreview = true;
+
+      // Clear any previous trails.
+      trails.length = 0;
+      previousLevels = null;
+
+      // Explain the next interaction.
+      status.textContent =
+        "Press Play on the video to preview the detected silhouette.";
     } catch (error) {
-      // Display an error if the selected file is invalid.
-      videoStatus.elt.textContent = error.message;
+      // Log technical information for debugging.
+      console.error("Video detection error:", error);
+
+      // Remove the unsuccessful video.
+      clearUploadedVideo();
+
+      // Provide feedback to the user.
+      videoStatus.elt.textContent = "Video error: " + error.message;
+
+      status.textContent =
+        "Try another video or check your internet connection.";
+    } finally {
+      // Allow another video to be selected.
+      videoFileInput.elt.value = "";
+
+      // Enable the motion input controls again.
+      setVideoLoading(false);
     }
-
-    // Allow the same file to be selected again later.
-    videoFileInput.elt.value = "";
   });
 
-  // Display the filename once the video information is available.
-  videoInput.video.addEventListener("loadedmetadata", () => {
-    // Remove the file extension from the displayed name.
-    const cleanName = videoInput.fileName.replace(/\.[^.]+$/, "");
-
-    // Display the video's name.
-    videoStatus.elt.textContent = cleanName;
-  });
-
-  // Handle videos that the browser cannot decode.
+  // Handle video decoding errors.
   videoInput.video.addEventListener("error", () => {
-    // Ignore errors when no video is selected.
+    // Ignore errors when no video is loaded.
     if (!videoInput.videoURL) {
       return;
     }
 
-    // Remove the unsupported video.
-    videoInput.remove();
+    // Let the upload function handle errors during startup.
+    if (videoLoading) {
+      return;
+    }
 
-    // Reset the interface.
-    uploadVideoButton.html("+ Upload Video");
-    removeVideoButton.elt.hidden = true;
+    // Remove an unsupported video.
+    clearUploadedVideo();
 
-    // Explain how the user can resolve the issue.
     videoStatus.elt.textContent =
       "Unable to play this video. Try an MP4 file encoded with H.264.";
   });
 
   // REMOVE UPLOADED VIDEO ---------------------------
 
-  // Remove the video when the button is clicked.
   removeVideoButton.elt.addEventListener("click", () => {
-    // Stop playback and release the temporary video URL.
-    videoInput.remove();
+    // Stop detection and remove the uploaded video.
+    clearUploadedVideo();
 
-    // Clear the displayed filename.
-    videoStatus.elt.textContent = "";
+    // Restore the instructions.
+    const status = document.getElementById("experience-status");
 
-    // Restore the original upload button.
-    uploadVideoButton.html("+ Upload Video");
-
-    // Hide the remove button.
-    removeVideoButton.elt.hidden = true;
+    status.textContent = "Upload a video to begin silhouette detection.";
   });
 
   // DISPLAY MODE ------------------------------------
