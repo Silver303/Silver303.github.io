@@ -1,5 +1,6 @@
 class Silhouette {
-  async start() {
+  // Accept an uploaded video or use the webcam by default.
+  async start(uploadedVideo = null) {
     // Load MediaPipe and the model that separates a person from the background.
     const cdn = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21";
     const { FilesetResolver, ImageSegmenter } = await import(
@@ -19,24 +20,53 @@ class Silhouette {
       outputConfidenceMasks: true,
     });
 
-    // Play the webcam in a hidden video. The canvas will show only its outline.
-    const video = document.createElement("video");
-    video.muted = true;
-    video.playsInline = true;
+    // MOTION INPUT SOURCE -----------------------------
 
-    try {
-      video.srcObject = await navigator.mediaDevices.getUserMedia({
-        video: { width: { ideal: 640 }, height: { ideal: 360 } },
-        audio: false,
-      });
-      await video.play();
-    } catch (error) {
-      video.srcObject?.getTracks().forEach((track) => track.stop());
-      segmenter.close();
-      throw error;
+    // Remember whether we are analyzing an uploaded video.
+    this.isUploadedVideo = Boolean(uploadedVideo);
+
+    // Use the uploaded video when one is provided.
+    let video = uploadedVideo;
+
+    // Only request webcam access when there is no uploaded video.
+    if (!uploadedVideo) {
+      // Create a video element for the webcam.
+      video = document.createElement("video");
+
+      // Prevent unwanted audio playback.
+      video.muted = true;
+      video.playsInline = true;
+
+      try {
+        // Request access to the computer's camera.
+        video.srcObject = await navigator.mediaDevices.getUserMedia({
+          video: {
+            width: { ideal: 640 },
+            height: { ideal: 360 },
+          },
+          audio: false,
+        });
+
+        // Start the webcam stream.
+        await video.play();
+      } catch (error) {
+        // Release camera resources if startup fails.
+        video.srcObject?.getTracks().forEach((track) => {
+          track.stop();
+        });
+
+        // Release the MediaPipe model.
+        segmenter.close();
+
+        throw error;
+      }
     }
 
+    // Store the selected video source.
+    // Both sources can now use the same segmentation algorithm.
     this.video = video;
+
+    // Store the MediaPipe segmentation model.
     this.segmenter = segmenter;
     this.lastFrame = -1;
     this.lastRead = -Infinity;
@@ -48,22 +78,52 @@ class Silhouette {
     this.path = null;
   }
 
+  // STOP SILHOUETTE DETECTION -----------------------
+
   stop() {
-    // Release the physical camera and discard the current outline.
-    this.video.srcObject.getTracks().forEach((track) => track.stop());
-    this.segmenter.close();
+    // Release physical camera tracks when using the webcam.
+    if (this.video?.srcObject) {
+      this.video.srcObject.getTracks().forEach((track) => {
+        track.stop();
+      });
+    }
+
+    // Pause uploaded video playback.
+    if (this.isUploadedVideo && this.video) {
+      this.video.pause();
+    }
+
+    // Release the MediaPipe segmentation model.
+    this.segmenter?.close();
+
+    // Clear the current video source.
     this.video = null;
+    this.segmenter = null;
+
+    // Reset the detection results.
     this.path = null;
+    this.previousPersonPixels = null;
+    this.movementIntensity = 0;
+
+    // Reset frame tracking.
+    this.lastFrame = -1;
+    this.lastRead = -Infinity;
+
+    // Reset the input type.
+    this.isUploadedVideo = false;
   }
 
   update(now, canvasWidth, canvasHeight) {
     const video = this.video;
 
-    // Process up to approximately 30 camera frames per second.
-    // This reduces the distance between captured movements.
+    // Process only valid, newly available video frames.
+    // Skip frames while the user is seeking through a video.
     if (
       !video ||
       video.readyState < 2 ||
+      video.seeking ||
+      video.videoWidth === 0 ||
+      video.videoHeight === 0 ||
       video.currentTime === this.lastFrame ||
       now - this.lastRead < 33
     ) {
@@ -100,7 +160,7 @@ class Silhouette {
       const enterThreshold = 0.4;
 
       // Retain only a small amount of detection stability.
-      const exitThreshold = 0.37; 
+      const exitThreshold = 0.37;
 
       // Retrieve the previous silhouette.
       const previous = this.previousPersonPixels;
@@ -203,20 +263,29 @@ class Silhouette {
         return Math.max(0, Math.min(1, a / difference));
       }
 
+      // VIDEO ORIENTATION -------------------------------
+
+      // Mirror webcam footage but preserve uploaded video orientation.
+      const mirrorVideo = !this.isUploadedVideo;
+
+      // Convert a horizontal mask coordinate into a canvas coordinate.
+      function getCanvasX(x) {
+        // Convert the segmentation coordinate into a canvas position.
+        const position = (x + 0.5) * dx;
+
+        // Reverse horizontal positions only for the webcam.
+        return mirrorVideo ? left + imageWidth - position : left + position;
+      }
+
       // Draw a line between two calculated contour positions.
       function segment(pointA, pointB) {
-        // Mirror the horizontal coordinates.
-        // Add half a pixel to align with mask sample centres.
-        outline.moveTo(
-          left + imageWidth - (pointA[0] + 0.5) * dx,
-          top + (pointA[1] + 0.5) * dy,
-        );
+        // Move to the first contour position.
+        outline.moveTo(getCanvasX(pointA[0]), top + (pointA[1] + 0.5) * dy);
 
-        outline.lineTo(
-          left + imageWidth - (pointB[0] + 0.5) * dx,
-          top + (pointB[1] + 0.5) * dy,
-        );
+        // Draw a line to the second contour position.
+        outline.lineTo(getCanvasX(pointB[0]), top + (pointB[1] + 0.5) * dy);
 
+        // Remember that an outline has been detected.
         foundPerson = true;
       }
 
