@@ -1,7 +1,7 @@
 // Preloaded demo track.
 const tracks = [
   {
-    name: "UFO95 - Feed Manipulation (Demo Track)",
+    name: "Altinbas - Winter (Demo Track)",
     file: "Audio/test-track.mp3",
   },
 ];
